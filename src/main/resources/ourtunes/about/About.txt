@@ -1,0 +1,94 @@
+<HTML>
+<HEAD>
+<STYLE>
+h6 {font-size: 12pt;}
+</STYLE>
+</HEAD>
+<BODY>
+
+<H1>OurTunes, version 1.7g</H1>
+
+<i>Version Notes:<br>
+An inadvertent bug related to file renaming was fixed.<br>
+JmDNSImpl.java was patched (see code file)<br>
+ourTunes still does not download well under OS X<br>
+More details can be found in the <b>about</b>    
+package.<br><br>
+Author's note:  ourTunes is not guaranteed to work with 
+future versions of iTunes.</i>
+
+
+<h6>So how do I use this version?</h6>
+
+<p>Wait a few seconds for the list to 
+populate with iTunes clients.  Select 
+the one you would like to connect to.<br><br>
+
+Then in iTunes, click on the duplicate 
+entry.  Start listening to a song.  The audio should continue 
+downloading whether iTunes keeps the connection or dies.  
+It will save into the directory you specify.</p>
+
+<p>The Status panel will display updates as you use ourTunes. It can also 
+relay messages that explain certain networking errors.</p>
+
+<p>The format output panel will allow you to customize the filename of downloaded 
+music.  When the download completes, ourtunes will replace each format-tag with the 
+meta-data located in the song.  This is the same tag you see in iTunes for each 
+song in the library.<br><br>
+Only the most common meta-data tags are supported, and the tags 
+are case sensitive. Should the file fail to rename, The file will be a random 
+4 number digit used during the download process.<br><br>
+If you want to change the tag, hit enter in the text field to save the changes.</p>
+
+<h6>iTunes isn't responding what can I do?</h6>
+
+<p>Should iTunes stop responding, select the option to interrupt the 
+pass-through thread.  This will stop all pass-through threads, but may 
+cause the iTunes to randomly disconnect from the share after several minutes.</p>
+
+<h6>The song isn't downloading.  Why won't it download?</h6>
+
+<p>You probably selected the original entry for the 
+library, and not the duplicate.  Use iTunes to 
+change libraries.<br><br>
+
+Also, This client relies on the passing HTTP data to 
+determine the data to download.  Therefore, 
+partial downloads won't work.</p>
+
+<h6>I have other problems.</h6>
+
+<p>For now report problems to the saveourTunes forum; 
+<a href="http://www.saveourTunes.com/forum/">http://www.saveourTunes.com/forum/</a></p>
+
+<h3>About:</h3>
+
+<p>All of the code in the <b>ourtunes package</b> is licensed under the 
+GNU general public license unless the source code explicitly lists a different 
+license. The GNU general public license is viewable at 
+<a href="http://www.gnu.org/copyleft/gpl.html">http://www.gnu.org/copyleft/gpl.html</a></p>
+
+<h3>Legal:</h3>
+
+<p>The writer(s)/contributors to the ourTunes 
+code cannot be held liable for misuse of this 
+product.  Download responsibily.  Don't steal 
+music.<br><br>
+
+The M4A libraries are licensed under the LGPL (Lesser General Public License).  That license is 
+available at <a href="http://www.gnu.org/licenses/lgpl.html">http://www.gnu.org/licenses/lgpl.html</a><br><br>
+
+The JmDNS library is licensed under the Apache License, v2.0, viewable at 
+<a href="http://www.apache.org/licenses/">http://www.apache.org/licenses/</a>.<br><br>
+
+Icon designed by abandonedhero/member:www.saveourtunes.com <br>
+MP3 tag reading support provided by secret_squirrel/member:www.saveourtunes.com <br><br>
+M4A tag reading support provided by the jaudiotagger project.  Visit at 
+<a href="http://www.jthink.net/jaudiotagger/index.jsp">http://www.jthink.net/jaudiotagger/index.jsp</a><br><br>
+Networking support provided by strangeberry project (currently known as JmDNS). Visit at 
+<a href="http://jmdns.sourceforge.net/">http://jmdns.sourceforge.net/</a><br>
+
+</p>
+</BODY>
+</HTML>

@@ -1,0 +1,7 @@
+package ourtunes;
+
+class test2 {
+    public static void main(String[] args) {
+        new Message(null, "Testing the message pane with some long message");
+    }
+}

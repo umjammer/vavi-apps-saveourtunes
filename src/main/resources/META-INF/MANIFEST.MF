@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+classpath: ourTunes1-7f.jar
+Created-By: flug_m
+Main-Class: ourtunes.gui.GUI
+
