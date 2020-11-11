@@ -4,6 +4,7 @@ package com.strangeberry.jmdns.tools;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.util.Hashtable;
+import java.util.Map;
 
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceEvent;
@@ -30,6 +31,10 @@ public class Main {
 
         public void serviceTypeAdded(ServiceEvent event) {
             System.out.println("TYPE: " + event.getType());
+        }
+
+        public void subTypeForServiceTypeAdded(ServiceEvent event) {
+            System.out.println("SUBTYPE: " + event.getType());
         }
     }
 
@@ -61,13 +66,13 @@ public class Main {
         else if (length > 4 && "-rs".equals(args[0])) {
             String type = args[2] + "." + args[3];
             String name = args[1];
-            Hashtable<Object, Object> props = null;
+            Map<String, String> props = null;
             for (int i = 5; i < length; i++) {
                 int p = args[i].indexOf('=');
                 if (p < 0)
                     throw new RuntimeException("not key=val: " + args[i]);
                 if (props == null)
-                    props = new Hashtable<Object, Object>();
+                    props = new Hashtable<>();
                 props.put(args[i].substring(0, p), args[i].substring(p + 1));
             }
 
