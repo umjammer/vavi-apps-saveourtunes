@@ -15,12 +15,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.swing.JOptionPane;
 
-import ourtunes.Logger;
 import ourtunes.Shared;
 
 
@@ -69,7 +69,7 @@ public class NetTrafficListener extends Thread {
 
     private Thread owner;
 
-    private Logger logger;
+    private static Logger logger = Logger.getLogger(NetTrafficListener.class.getName());
 
     public class Trafficker implements TrafficListener {
         public void trafficReceived(TrafficEvent event) {
@@ -99,9 +99,8 @@ public class NetTrafficListener extends Thread {
 
     public NetTrafficListener(Thread owner) {
         super("NetTrafficListener(" + owner.getName() + ")");
-        queue = new LinkedBlockingQueue<ByteArray>(200);
+        queue = new LinkedBlockingQueue<>(200);
         this.owner = owner;
-        logger = Logger.getLogger();
     }
 
     // Return a TrafficListener (which is an inner class) that can access the
@@ -125,7 +124,7 @@ public class NetTrafficListener extends Thread {
                 // are being generated).
                 if (ba.getID() == TrafficEvent.INTERRUPT_EVENT) {
                     queue.clear();
-                    logger.println("received an interrupt... ending thread.");
+                    logger.info("received an interrupt... ending thread.");
                     return;
                 }
 
@@ -134,7 +133,7 @@ public class NetTrafficListener extends Thread {
                 if (HTTPHeader.containsHeader(data)) {
                     int datal = HTTPHeader.splitHeader(data);
                     sample = new String(data, 0, datal - 2);
-                    logger.println(sample);
+                    logger.info(sample);
                 } else
                     sample = "";
                 Pattern p = Pattern.compile("GET .*(mp3|m4a|midi|wav)", Pattern.CASE_INSENSITIVE);
@@ -166,7 +165,7 @@ public class NetTrafficListener extends Thread {
         boolean hasLock = Shared.panel.isStatusAvailable();
         if (hasLock) {
             Shared.panel.lock();
-            logger.println("Lock Acquired!");
+            logger.info("Lock Acquired!");
         }
 
         // generate the File name. We'll use a random name by default, and later
@@ -185,7 +184,7 @@ public class NetTrafficListener extends Thread {
             if (HTTPHeader.containsHeader(data)) {
                 dataStart = HTTPHeader.splitHeader(data);
                 String sample = new String(data, 0, dataStart - 2);
-                logger.println(sample);
+                logger.info(sample);
             }
 
             if (HTTPHeader.containsHeader(data)) {
@@ -196,7 +195,7 @@ public class NetTrafficListener extends Thread {
                 // length
                 // we'll just return creating a 0-byte length file.
                 Shared.panel.setStatus("No header data.  Download will not complete.");
-                logger.println("no HTTP header - returning with 0 byte length file..");
+                logger.info("no HTTP header - returning with 0 byte length file..");
                 fout.close();
                 f.delete();
                 return;
@@ -211,7 +210,7 @@ public class NetTrafficListener extends Thread {
             while (length > 0) {
                 array = queue.take();
                 if (array.getID() == TrafficEvent.INTERRUPT_EVENT) {
-                    logger.println("Thread interrupted. Download not completed.");
+                    logger.info("Thread interrupted. Download not completed.");
                     if (hasLock) {
                         hasLock = false;
                         Shared.panel.unlock();
@@ -233,23 +232,23 @@ public class NetTrafficListener extends Thread {
                     hasLock = Shared.panel.isStatusAvailable();
                     if (hasLock) {
                         Shared.panel.lock();
-                        logger.println("Lock Acquired!");
+                        logger.info("Lock Acquired!");
                     }
                 }
 
                 fout.write(data);
                 length -= data.length;
                 Shared.panel.appendDownloadStatus(length, extension);
-                logger.println("num bytes left:  " + length + "\tnum read:  " + data.length);
+                logger.info("num bytes left:  " + length + "\tnum read:  " + data.length);
                 // fill in the array
             }
 
             // The file is written, let's pass it off to someone else to
             // appropriately name it.
             // Interrupt this thread to stop its streaming abilities.
-            logger.print("----------------------------------\n");
-            logger.print("-----Completed download.");
-            logger.println("");
+            System.out.print("----------------------------------\n");
+            System.out.print("-----Completed download.");
+            System.out.println();
             owner.interrupt();
             if (owner instanceof PassThrough) {
                 PassThrough pt = (PassThrough) owner;

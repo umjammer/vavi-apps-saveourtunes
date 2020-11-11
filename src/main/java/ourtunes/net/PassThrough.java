@@ -18,8 +18,8 @@ import java.io.PrintStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.logging.Logger;
 
-import ourtunes.Logger;
 import ourtunes.Shared;
 
 
@@ -78,10 +78,10 @@ import ourtunes.Shared;
  * @version 0.7
  */
 class PassThrough extends Thread {
+
     public PassThrough(Socket s) {
         super("Pass-through-" + counter++);
         iTunesClient = s;
-        logger = Logger.getLogger();
 
         // Set up the alternate thread for downloading the music.
         NetTrafficListener ntl = new NetTrafficListener(this);
@@ -148,7 +148,7 @@ class PassThrough extends Thread {
                     sos.write(b);
                     sos.flush();
                     event = new TrafficEvent(b, TrafficEvent.FROM_CLIENT, this);
-                    logger.println("writing data to server...");
+                    logger.info("writing data to server...");
                     oldTime = System.currentTimeMillis();
 
                     // Alert the listener to traffic received.
@@ -184,13 +184,13 @@ class PassThrough extends Thread {
                 // Interrupt mechanism for the thread.
                 // I chose to throw an exception instead of break the loop.
                 if (this.isInterrupted() || isInterrupted) {
-                    logger.println("Interrupted due to completed download.");
+                    logger.info("Interrupted due to completed download.");
                     error = true;
                     throw new InterruptedException("Download complete");
                 }
 
                 if (System.currentTimeMillis() - oldTime > 10000 && iTunesClient.isConnected()) {
-                    logger.println("went to sleep");
+                    logger.info("went to sleep");
                     sleep(9990);
                 } // 9.99 seconds
 
@@ -209,7 +209,7 @@ class PassThrough extends Thread {
         }
 
         trafficl.trafficReceived(new TrafficEvent(null, TrafficEvent.INTERRUPT_EVENT, this));
-        logger.println("end of a thread run() method!");
+        logger.info("end of a thread run() method!");
     }
 
     protected void finalize() {
@@ -233,7 +233,7 @@ class PassThrough extends Thread {
 
     public boolean isInterrupted() {
         if (isInterrupted)
-            logger.println("Pass-through thread was interrupted");
+            logger.info("Pass-through thread was interrupted");
         return (super.isInterrupted() || isInterrupted);
     }
 
@@ -271,5 +271,5 @@ class PassThrough extends Thread {
 
     static int counter = 1;
 
-    private Logger logger;
+    private static Logger logger = Logger.getLogger(PassThrough.class.getName());
 }

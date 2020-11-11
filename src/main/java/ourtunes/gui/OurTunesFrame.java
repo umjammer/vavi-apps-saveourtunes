@@ -58,8 +58,8 @@ public class OurTunesFrame extends JFrame {
         setResizable(false);
         // Center the frame on screen.
         Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
-        int x = (int) (d.width) / 4;
-        int y = (int) (d.height) / 4;
+        int x = (d.width) / 4;
+        int y = (d.height) / 4;
         setLocation(x, y);
         setSize(d.width / 2, d.height / 2);
 

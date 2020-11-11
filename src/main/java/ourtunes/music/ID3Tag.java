@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.StringTokenizer;
+import java.util.logging.Logger;
 import java.util.zip.Adler32;
 
 
@@ -43,6 +44,8 @@ import java.util.zip.Adler32;
  * @version 0.5
  */
 public class ID3Tag implements ourtunes.music.Song {
+    Logger logger = Logger.getLogger(ID3Tag.class.getName());
+
     private static final String[] genres = {
         "Blues", "Classic Rock", "Country", "Dance", "Disco", "Funk", "Grunge", "Hip-Hop", "Jazz", "Metal", "New Age", "Oldies",
         "Other", "Pop", "R&B", "Rap", "Reggae", "Rock", "Techno", "Industrial", "Alternative", "Ska", "Death Metal", "Pranks",
@@ -59,7 +62,7 @@ public class ID3Tag implements ourtunes.music.Song {
         "Power Ballad", "Rhythmic Soul", "Freestyle", "Duet", "Punk Rock", "Drum Solo", "A capella", "Euro-House", "Dance Hall"
     };
 
-    private HashMap tags;
+    private Map<String, Object> tags;
 
     private boolean vbr, hasid3v1;
 
@@ -90,7 +93,7 @@ public class ID3Tag implements ourtunes.music.Song {
         rfile = null;
         size = file.length();
         date = new Date(file.lastModified());
-        tags = new HashMap();
+        tags = new HashMap<>();
         try {
             rfile = new RandomAccessFile(file, "r");
             id3version = readID3v2(rfile, file.toString(), tags);
@@ -113,9 +116,9 @@ public class ID3Tag implements ourtunes.music.Song {
             throw e;
         }
 
-        for (Iterator i = tags.entrySet().iterator(); i.hasNext();) {
-            Map.Entry e = (Map.Entry) i.next();
-            String key = (String) e.getKey();
+        for (Iterator<Map.Entry<String, Object>> i = tags.entrySet().iterator(); i.hasNext();) {
+            Map.Entry<String, Object> e = i.next();
+            String key = e.getKey();
             if (e.getValue() instanceof String) {
                 String val = (String) e.getValue();
                 if (key.equals("TRCK") || key.equals("TPOS")) {
@@ -186,7 +189,7 @@ public class ID3Tag implements ourtunes.music.Song {
     /**
      * Guess tags from filename. Probably doesn't work very well
      */
-    private void guessDetails(File file, HashMap tags) {
+    private void guessDetails(File file, Map<String, Object> tags) {
         int trackno = 0, discno = 0;
         String title = null, artist = null, album = null;
         String filename = file.getName().trim();
@@ -233,7 +236,7 @@ public class ID3Tag implements ourtunes.music.Song {
     /**
      * Read the ID3V1 tag. Only called if no ID3V2, so not tested for a while
      */
-    private boolean readID3v1(RandomAccessFile in, HashMap tags) throws IOException {
+    private boolean readID3v1(RandomAccessFile in, Map<String, Object> tags) throws IOException {
         byte[] id3 = new byte[128];
         in.seek(in.length() - 128);
         in.read(id3);
@@ -256,7 +259,7 @@ public class ID3Tag implements ourtunes.music.Song {
     /**
      * Read the ID3V2 tag.
      */
-    private int readID3v2(RandomAccessFile in, String filename, HashMap tags) throws IOException {
+    private int readID3v2(RandomAccessFile in, String filename, Map<String, Object> tags) throws IOException {
         boolean found = false;
         int id3version = -1;
 
@@ -266,11 +269,11 @@ public class ID3Tag implements ourtunes.music.Song {
             int version = 0x020000 + (in.readByte() << 8) + in.readByte();
             int id3flags = in.readByte();
             id3v2end = (int) (readSyncInt(in) + in.getFilePointer());
-//	    System.err.println("READ ID3 v"+Integer.toHexString(version)+" flags="+Integer.toHexString(id3flags)+" header to "+id3v2end);
+//logger.info("READ ID3 v"+Integer.toHexString(version)+" flags="+Integer.toHexString(id3flags)+" header to "+id3v2end);
             if ((id3flags & 0x40) == 0x40) {
                 int size = readInt(in);
                 in.seek(in.getFilePointer() + size - 4);
-//		System.err.println("  SKIPPING EXTENDED HEADER OF "+size+" bytes");
+//logger.info("  SKIPPING EXTENDED HEADER OF "+size+" bytes");
             }
             if (version > id3version) { // Accept later versions over earlier
                 id3version = version;
@@ -284,7 +287,7 @@ public class ID3Tag implements ourtunes.music.Song {
                         } else {
                             int size = readInt(in);
                             int flags = in.read() << 8 + in.read();
-//			    System.err.println("  READ TAG "+tag+" size="+size+" flags="+flags+" pointer="+in.getFilePointer());
+//logger.info("  READ TAG "+tag+" size="+size+" flags="+flags+" pointer="+in.getFilePointer());
                             if (size > id3v2end || size < 0) { // Catch bad data
                                 System.err.println("  BAD TAG " + tag + " in \"" + filename + "\": skipping");
                                 in.seek(id3v2end);
@@ -476,7 +479,7 @@ public class ID3Tag implements ourtunes.music.Song {
         return false;
     }
 
-    private boolean setPictureTag(byte[] b, HashMap tags, boolean id322) throws IOException {
+    private boolean setPictureTag(byte[] b, Map<String, Object> tags, boolean id322) throws IOException {
         String encoding = b[0] == 0 ? "ISO-8859-1" : "UTF-16";
         int i = 4;
         if (!id322)
@@ -633,7 +636,7 @@ public class ID3Tag implements ourtunes.music.Song {
         return (b >> s) & ((1 << (e - s + 1)) - 1);
     }
 
-    public Map getTags() {
+    public Map<String, Object> getTags() {
         return tags;
     }
 

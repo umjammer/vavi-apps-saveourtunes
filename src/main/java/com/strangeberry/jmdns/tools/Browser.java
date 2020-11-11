@@ -188,6 +188,17 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
         });
     }
 
+    public void subTypeForServiceTypeAdded(ServiceEvent event) {
+        final String type = event.getType();
+
+        System.out.println("SUBTYPE: " + type);
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                insertSorted(types, type);
+            }
+        });
+    }
+
     void insertSorted(DefaultListModel model, String value) {
         for (int i = 0, n = model.getSize(); i < n; i++) {
             if (value.compareToIgnoreCase((String) model.elementAt(i)) < 0) {

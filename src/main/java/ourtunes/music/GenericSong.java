@@ -12,6 +12,7 @@
 package ourtunes.music;
 
 import java.io.File;
+import java.util.Calendar;
 
 
 /**
@@ -48,7 +49,7 @@ public class GenericSong implements Song {
      */
     public int getYear() {
         java.util.Calendar c = java.util.Calendar.getInstance();
-        return c.get(c.YEAR);
+        return c.get(Calendar.YEAR);
     }
 
     /**

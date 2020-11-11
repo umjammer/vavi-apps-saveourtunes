@@ -16,8 +16,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-
-import ourtunes.Logger;
+import java.util.logging.Logger;
 
 
 /**
@@ -39,6 +38,9 @@ import ourtunes.Logger;
  * @version 0.5
  */
 public class Host extends Thread {
+
+    Logger l = Logger.getLogger(Host.class.getName());
+
     public Host() throws IOException {
         super("Host3688");
 
@@ -58,9 +60,8 @@ public class Host extends Thread {
                     return;
                 Thread t = new PassThrough(socket);
                 t.start();
-                Logger l = Logger.getLogger();
-                l.println("Socket Details:");
-                l.println(socket);
+                l.info("Socket Details:");
+                l.info(socket.toString());
 
             }
         } catch (Exception e) {
