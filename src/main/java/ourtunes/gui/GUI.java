@@ -11,6 +11,8 @@
 
 package ourtunes.gui;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Properties;
 
 import javax.jmdns.JmDNS;
@@ -19,7 +21,7 @@ import javax.swing.JOptionPane;
 
 import ourtunes.Shared;
 import ourtunes.net.Host;
-import ourtunes.net.daapService;
+import ourtunes.net.DaapService;
 import ourtunes.os.OS;
 
 
@@ -41,6 +43,9 @@ import ourtunes.os.OS;
  * @version 0.5
  */
 public class GUI {
+
+    private static final Logger logger = System.getLogger(GUI.class.getName());
+
     public static void main(String[] args) {
         System.setProperty("apple.laf.useScreenMenuBar", "true");
 
@@ -56,7 +61,7 @@ public class GUI {
 
         // create the service listener responsible for reporting .local iTunes
         // Libraries.
-        daapService daap = new daapService(op);
+        DaapService daap = new DaapService(op);
         o.addPanel(op);
         bonjour.addServiceListener("_daap._tcp.local.", daap);
 
@@ -65,7 +70,7 @@ public class GUI {
 
         // create the Host thread responsible for listening with the
         // pass-through.
-        Host h = null;
+        Host h;
         try {
             h = new Host();
             h.start();
@@ -73,7 +78,7 @@ public class GUI {
             JOptionPane.showMessageDialog(o,
                                           "An error occurred while launching the iTunesHost " +
                                              "thread.\nLaunch ourTunes from the console or terminal for more info.");
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
         }
 
         // Create the Properties object which manages the preferences for

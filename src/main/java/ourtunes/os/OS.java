@@ -52,7 +52,7 @@ public interface OS {
      *
      * @returns The String location of the ourTunes default directory.
      */
-    public String getDefaultDirectory();
+    String getDefaultDirectory();
 
     /**
      * Save the current ourTunes configuration to file.
@@ -64,16 +64,16 @@ public interface OS {
      *
      * @returns true if the file saved; false otherwise.
      */
-    public boolean saveConfiguration(Properties p);
+    boolean saveConfiguration(Properties p);
 
     /**
      * Load the configuration file from the default directory. Again, look to
      * the API for a means to load the Properties from file.
      */
-    public Properties loadConfiguration();
+    Properties loadConfiguration();
 
     /**
      * Change the Look and feel of the program to match the L&F of the OS.
      */
-    public void changeLookAndFeel();
+    void changeLookAndFeel();
 }

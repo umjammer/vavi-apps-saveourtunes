@@ -55,9 +55,11 @@ public class Main {
             inetAddress = InetAddress.getLocalHost();
         JmDNS jmdns = JmDNS.create(inetAddress);
         if (length == 0 || length >= 1 && "-browse".equals(args[0])) {
-            new Browser(jmdns);
-            for (int i = 2; i < length; i++)
+            for (int i = 2; i < length; i++) {
+System.err.println("add: " + args[i]);
                 jmdns.registerServiceType(args[i]);
+            }
+            new Browser(jmdns);
 
         } else if (length == 1 && "-bt".equals(args[0]))
             jmdns.addServiceTypeListener(new SampleListener());

@@ -20,6 +20,8 @@ import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.concurrent.locks.ReentrantLock;
 
 import javax.swing.BorderFactory;
@@ -69,15 +71,18 @@ import ourtunes.Shared;
  * @version 0.7
  */
 public class OurTunesPanel extends JPanel {
+
+    private static final Logger logger = System.getLogger(OurTunesPanel.class.getName());
+
     private JTextField fmt;
 
-    private JList list;
+    private JList<ListItem> list;
 
     private JEditorPane status;
 
-    private ReentrantLock rllist;
+    private final ReentrantLock rllist;
 
-    private ReentrantLock rlstatus;
+    private final ReentrantLock rlstatus;
 
     public OurTunesPanel() {
         // This panel is the main panel; we'll lay out several panels inside of
@@ -100,9 +105,9 @@ public class OurTunesPanel extends JPanel {
 
     private JPanel buildLeftPanel() {
         JPanel p = new JPanel();
-        String name = new String("List of iTunes Clients");
-        list = new JList();
-        DefaultListModel dlm = new DefaultListModel();
+        String name = "List of iTunes Clients";
+        list = new JList<>();
+        DefaultListModel<ListItem> dlm = new DefaultListModel<>();
         list.setModel(dlm);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         // For me, I'm building, so I'll put in some dummy items to test this
@@ -128,19 +133,17 @@ public class OurTunesPanel extends JPanel {
 
     private JPanel buildTopPanel() {
         // This Panel contains the formatting information.
-        String name = new String("Format outputted file");
-        String supportedFormats = new String("%r - random Number (4 digits); %R - sequential number (4 digits);<br>" +
-                                             "%a - artist; %t - title; %e - file extension");
+        String name = "Format outputted file";
+        String supportedFormats = "%r - random Number (4 digits); %R - sequential number (4 digits);<br>" +
+                "%a - artist; %t - title; %e - file extension";
 
         JLabel formats = new JLabel("<HTML><BODY>" + supportedFormats + "</HTML>");
         fmt = new JTextField("%R_%a-%t.%e", 25);
         JPanel p = new JPanel();
 
-        fmt.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                Shared.setProperty("format", fmt.getText());
-                System.out.println("format value changed...");
-            }
+        fmt.addActionListener(event -> {
+            Shared.setProperty("format", fmt.getText());
+            System.out.println("format value changed...");
         });
 
         p.add(fmt);
@@ -183,8 +186,8 @@ public class OurTunesPanel extends JPanel {
         try {
             listhelper = true;
             list.setValueIsAdjusting(true);
-            ListModel lmodel = list.getModel();
-            DefaultListModel lm = (DefaultListModel) lmodel;
+            ListModel<ListItem> lmodel = list.getModel();
+            DefaultListModel<ListItem> lm = (DefaultListModel) lmodel;
 
             // code copy from com.strangeberry.jmdns.tools.Browser
             for (int i = 0, n = lm.getSize(); i < n; i++) {
@@ -198,7 +201,7 @@ public class OurTunesPanel extends JPanel {
             // list.setValueIsAdjusting(false);
             Thread.sleep(150);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
         } finally {
             rllist.unlock();
         }
@@ -211,11 +214,11 @@ public class OurTunesPanel extends JPanel {
         try {
             listhelper = true;
             list.setValueIsAdjusting(true);
-            ListModel lmodel = list.getModel();
-            DefaultListModel lm = (DefaultListModel) lmodel;
+            ListModel<ListItem> lmodel = list.getModel();
+            DefaultListModel<ListItem> lm = (DefaultListModel) lmodel;
 
             // ensure that the selected library deselects properly.
-            ListItem li = (ListItem) list.getSelectedValue();
+            ListItem li = list.getSelectedValue();
             if (li != null && li.toString().equalsIgnoreCase(item.toString())) {
                 setStatus("<p style=\"color:red\">The library you were connected to is no longer available" +
                           " on the network.</p>");
@@ -231,7 +234,7 @@ public class OurTunesPanel extends JPanel {
             }
             Thread.sleep(150);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
         } finally {
             rllist.unlock();
         }
@@ -265,7 +268,6 @@ public class OurTunesPanel extends JPanel {
         } finally {
             rlstatus.unlock();
         }
-        return;
     }
 
     public void appendDownloadStatus(int contentLength, String ext) {
@@ -287,11 +289,10 @@ public class OurTunesPanel extends JPanel {
             maxContentLength = contentLength;
             setStatus("New Download... 100% remaining");
         } else {
-            double ratio = (double) (contentLength * 100.0 / maxContentLength);
+            double ratio = contentLength * 100.0 / maxContentLength;
             contentLength = (int) ratio;
             setStatus("Downloading " + ext + "... " + contentLength + "% remaining...");
         }
-
     }
 
     public void appendDownloadStatus(int contentLength) {
@@ -327,12 +328,10 @@ public class OurTunesPanel extends JPanel {
     public void lock() {
         // Have the thread acquire the lock for the status
         rlstatus.lock();
-        return;
     }
 
     public void unlock() {
         rlstatus.unlock();
-        return;
     }
 
     private int maxContentLength = -1;

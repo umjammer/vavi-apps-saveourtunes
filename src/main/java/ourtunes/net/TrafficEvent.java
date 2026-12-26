@@ -31,11 +31,11 @@ package ourtunes.net;
  */
 public class TrafficEvent {
 
-    private byte[] data;
+    private final byte[] data;
 
-    private int origin;
+    private final int origin;
 
-    private Thread launcher;
+    private final Thread launcher;
 
     // public constants to indicate the origin. Custom constants can be used,
     // defined here, or in another class.

@@ -17,7 +17,7 @@ public class Responder {
             reader = new BufferedReader(new FileReader(filename));
             String line;
             while ((line = reader.readLine()) != null) {
-                if (line.startsWith("#") || line.trim().length() == 0) {
+                if (line.startsWith("#") || line.trim().isEmpty()) {
                     String name = line;
                     String type = reader.readLine();
                     String text = reader.readLine();

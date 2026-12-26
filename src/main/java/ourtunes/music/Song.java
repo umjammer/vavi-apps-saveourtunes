@@ -12,6 +12,9 @@
 package ourtunes.music;
 
 
+import java.io.IOException;
+
+
 /**
  * This is an interface representing a song file on the hard drive. The goal is
  * to present a clean and easy method of accessing field data from an MP3 or an
@@ -55,7 +58,7 @@ public interface Song {
      * @returns An integer indicating the year, or -1 if the field is not
      *          present in the ID3 data.
      */
-    public int getYear();
+    int getYear();
 
     /**
      * Get the artist field from MP3 or AAC song file.
@@ -63,7 +66,7 @@ public interface Song {
      * @returns A String indicating the artist in the ID3 data, or an empty
      *          string if not present.
      */
-    public String getArtist();
+    String getArtist();
 
     /**
      * get the title, or name of the song, from the ID3 data in the MP3 file (or
@@ -73,7 +76,7 @@ public interface Song {
      * @returns A String indicating the title in the ID3 data, or an empty
      *          string if not present.
      */
-    public String getTitle();
+    String getTitle();
 
     /**
      * Get the genre of the song from MP3 or AAC song file.
@@ -81,7 +84,7 @@ public interface Song {
      * @returns A String, or an empty string if the element is not present in
      *          the header data.
      */
-    public String getGenre();
+    String getGenre();
 
     /**
      * Return a string representation of the class being used. For debugging
@@ -90,7 +93,7 @@ public interface Song {
      *
      * @returns a string representation of the object.
      */
-    public String toString();
+    String toString();
 
     // Note: The following methods can be implemented as
     // needed (just uncomment/add methods that provided in
@@ -106,6 +109,6 @@ public interface Song {
      * Close any open stream. If a class does not hold an open input stream on a
      * file, then this method should do nothing.
      */
-    public void close();
+    void close() throws IOException;
 
 }

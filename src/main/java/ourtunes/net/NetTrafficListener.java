@@ -13,12 +13,12 @@ package ourtunes.net;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 import javax.swing.JOptionPane;
 
 import ourtunes.Shared;
@@ -65,11 +65,11 @@ import ourtunes.Shared;
  */
 public class NetTrafficListener extends Thread {
 
-    private BlockingQueue<ByteArray> queue;
+    private final BlockingQueue<ByteArray> queue;
 
-    private Thread owner;
+    private final Thread owner;
 
-    private static Logger logger = Logger.getLogger(NetTrafficListener.class.getName());
+    private static final Logger logger = System.getLogger(NetTrafficListener.class.getName());
 
     public class Trafficker implements TrafficListener {
         public void trafficReceived(TrafficEvent event) {
@@ -124,16 +124,16 @@ public class NetTrafficListener extends Thread {
                 // are being generated).
                 if (ba.getID() == TrafficEvent.INTERRUPT_EVENT) {
                     queue.clear();
-                    logger.info("received an interrupt... ending thread.");
+                    logger.log(Level.INFO, "received an interrupt... ending thread.");
                     return;
                 }
 
-                String sample = null;
+                String sample;
                 // If we're not requesting music data, then pass over it.
                 if (HTTPHeader.containsHeader(data)) {
                     int datal = HTTPHeader.splitHeader(data);
                     sample = new String(data, 0, datal - 2);
-                    logger.info(sample);
+                    logger.log(Level.INFO, sample);
                 } else
                     sample = "";
                 Pattern p = Pattern.compile("GET .*(mp3|m4a|midi|wav)", Pattern.CASE_INSENSITIVE);
@@ -145,7 +145,7 @@ public class NetTrafficListener extends Thread {
                     return;
                 }
 
-                if (sample.indexOf("logout") != -1) {
+                if (sample.contains("logout")) {
                     // Need to logout of the server... Don't keep the socket
                     // open
                     Shared.panel.setStatus("the client unexpectedly logged out from the server.  Try again later.");
@@ -153,7 +153,7 @@ public class NetTrafficListener extends Thread {
                     return;
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                logger.log(Level.ERROR, e.getMessage(), e);
             }
         } while (true); // loop this thread indefinitely
     }
@@ -165,26 +165,26 @@ public class NetTrafficListener extends Thread {
         boolean hasLock = Shared.panel.isStatusAvailable();
         if (hasLock) {
             Shared.panel.lock();
-            logger.info("Lock Acquired!");
+            logger.log(Level.INFO, "Lock Acquired!");
         }
 
         // generate the File name. We'll use a random name by default, and later
         // when the data is filled (and the ID3 tags can be read), we can change
         // the file name to user requested file name.
-        String fileName = new String(Shared.getRandom() + ".bin." + extension);
+        String fileName = Shared.getRandom() + ".bin." + extension;
         File f = new File(Shared.getProperty("home"), fileName);
         try {
             FileOutputStream fout = new FileOutputStream(f);
 
-            int length = -1;
-            int dataStart = -1;
+            int length;
+            int dataStart;
             // Need to know how many bytes to take in the stream.
             ByteArray array = queue.take();
             data = array.getBytes();
             if (HTTPHeader.containsHeader(data)) {
                 dataStart = HTTPHeader.splitHeader(data);
                 String sample = new String(data, 0, dataStart - 2);
-                logger.info(sample);
+                logger.log(Level.INFO, sample);
             }
 
             if (HTTPHeader.containsHeader(data)) {
@@ -195,7 +195,7 @@ public class NetTrafficListener extends Thread {
                 // length
                 // we'll just return creating a 0-byte length file.
                 Shared.panel.setStatus("No header data.  Download will not complete.");
-                logger.info("no HTTP header - returning with 0 byte length file..");
+                logger.log(Level.INFO, "no HTTP header - returning with 0 byte length file..");
                 fout.close();
                 f.delete();
                 return;
@@ -210,7 +210,7 @@ public class NetTrafficListener extends Thread {
             while (length > 0) {
                 array = queue.take();
                 if (array.getID() == TrafficEvent.INTERRUPT_EVENT) {
-                    logger.info("Thread interrupted. Download not completed.");
+                    logger.log(Level.INFO, "Thread interrupted. Download not completed.");
                     if (hasLock) {
                         hasLock = false;
                         Shared.panel.unlock();
@@ -232,14 +232,14 @@ public class NetTrafficListener extends Thread {
                     hasLock = Shared.panel.isStatusAvailable();
                     if (hasLock) {
                         Shared.panel.lock();
-                        logger.info("Lock Acquired!");
+                        logger.log(Level.INFO, "Lock Acquired!");
                     }
                 }
 
                 fout.write(data);
                 length -= data.length;
                 Shared.panel.appendDownloadStatus(length, extension);
-                logger.info("num bytes left:  " + length + "\tnum read:  " + data.length);
+                logger.log(Level.INFO, "num bytes left:  " + length + "\tnum read:  " + data.length);
                 // fill in the array
             }
 
@@ -266,9 +266,9 @@ public class NetTrafficListener extends Thread {
         catch (Exception e) {
             JOptionPane
                     .showMessageDialog(null,
-                                       e.toString() + "\nThis program will terminate shortly." +
+                                       e + "\nThis program will terminate shortly." +
                                              " To view errors with ourTunes, launch the jar file from the Console or Terminal.");
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             System.exit(1);
         }
     }

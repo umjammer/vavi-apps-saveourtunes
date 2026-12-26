@@ -1,6 +1,6 @@
 /*
  * This code is under the GPL, viewable at http://www.gnu.org/copyleft/gpl.html
- * You are free to modify and redistribute the code as you see fit, but three main 
+ * You are free to modify and redistribute the code as you see fit, but three main
  * conditions exist for usage of this code:
  * 1.  You may only pass on this code with the same rights and priveleges that were given
  *     to you (In other words, you must redistribute this license)
@@ -10,6 +10,7 @@
  */
 
 package ourtunes.net;
+
 
 /**
  * This is a wrapper class for the byte[]. The primary reason for its
@@ -27,6 +28,7 @@ package ourtunes.net;
  * @version 0.7
  */
 public class ByteArray {
+
     public byte[] b;
 
     private int id;
@@ -110,5 +112,4 @@ public class ByteArray {
     public int getID() {
         return id;
     }
-
 }

@@ -17,7 +17,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import javax.swing.JEditorPane;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -48,6 +49,9 @@ import javax.swing.JScrollPane;
  * bottom.
  */
 public class AboutFrame extends JFrame {
+
+    private static final Logger logger = System.getLogger(AboutFrame.class.getName());
+
     Dimension hfd;
 
     public AboutFrame() {
@@ -80,7 +84,7 @@ public class AboutFrame extends JFrame {
 
     private class HelpPanel extends JPanel {
         public HelpPanel(String fileName) {
-            StringBuffer buffer = null;
+            StringBuilder buffer = null;
 
             System.out.println(AboutFrame.getFile(fileName));
             InputStream f = AboutFrame.getFile(fileName);
@@ -88,7 +92,7 @@ public class AboutFrame extends JFrame {
             try {
                 BufferedReader fin = new BufferedReader(new InputStreamReader(f));
 
-                buffer = new StringBuffer();
+                buffer = new StringBuilder();
                 buffer.append(fin.readLine());
 
                 while (fin.ready())
@@ -96,7 +100,7 @@ public class AboutFrame extends JFrame {
 
                 fin.close();
             } catch (IOException e) {
-                e.printStackTrace();
+                logger.log(Level.ERROR, e.getMessage(), e);
             }
 
             JEditorPane a = new JEditorPane("text/html", buffer.toString());

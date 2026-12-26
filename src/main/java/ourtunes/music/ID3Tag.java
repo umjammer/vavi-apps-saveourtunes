@@ -14,6 +14,7 @@ package ourtunes.music;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -43,7 +44,7 @@ import java.util.zip.Adler32;
  * @since November 15, 2007
  * @version 0.5
  */
-public class ID3Tag implements ourtunes.music.Song {
+public class ID3Tag implements ourtunes.music.Song, AutoCloseable {
     Logger logger = Logger.getLogger(ID3Tag.class.getName());
 
     private static final String[] genres = {
@@ -62,7 +63,7 @@ public class ID3Tag implements ourtunes.music.Song {
         "Power Ballad", "Rhythmic Soul", "Freestyle", "Duet", "Punk Rock", "Drum Solo", "A capella", "Euro-House", "Dance Hall"
     };
 
-    private Map<String, Object> tags;
+    private final Map<String, Object> tags;
 
     private boolean vbr, hasid3v1;
 
@@ -74,9 +75,10 @@ public class ID3Tag implements ourtunes.music.Song {
 
     private String origgain;
 
-    private long size, sum;
+    private final long size;
+    private long sum;
 
-    private Date date;
+    private final Date date;
 
     private RandomAccessFile rfile;
 
@@ -122,14 +124,14 @@ public class ID3Tag implements ourtunes.music.Song {
             if (e.getValue() instanceof String) {
                 String val = (String) e.getValue();
                 if (key.equals("TRCK") || key.equals("TPOS")) {
-                    if (val.indexOf("/") >= 0) {
+                    if (val.contains("/")) {
                         val = val.substring(0, val.indexOf("/"));
                         e.setValue(val);
                     }
                     if (val.equals("0"))
                         val = null;
                 }
-                if (val == null || val.trim().length() == 0) {
+                if (val == null || val.trim().isEmpty()) {
                     i.remove();
                 } else {
                     if (val.indexOf(0) >= 0)
@@ -161,27 +163,18 @@ public class ID3Tag implements ourtunes.music.Song {
     /**
      * Close the File the ID3Tag was reading from.
      */
-    public void close() {
-        try {
-            if (rfile != null)
-                rfile.close();
-        } catch (IOException e) {
-        }
+    @Override
+    public void close() throws IOException {
+        if (rfile != null)
+            rfile.close();
     }
 
-    /**
-     * Finalize the object: Make ready for garbage collection by the Java VM.
-     */
-    public void finalize() {
-        close();
-    }
-
-    private int readSyncInt(RandomAccessFile in) throws IOException {
+    private static int readSyncInt(RandomAccessFile in) throws IOException {
         return ((in.readByte() & 0x7F) << 21) + ((in.readByte() & 0x7F) << 14) + ((in.readByte() & 0x7F) << 7) +
                (in.readByte() & 0x7F);
     }
 
-    private int readInt(RandomAccessFile in) throws IOException {
+    private static int readInt(RandomAccessFile in) throws IOException {
         return ((in.readByte() & 0xFF) << 24) + ((in.readByte() & 0xFF) << 16) + ((in.readByte() & 0xFF) << 8) +
                (in.readByte() & 0xFF);
     }
@@ -189,9 +182,9 @@ public class ID3Tag implements ourtunes.music.Song {
     /**
      * Guess tags from filename. Probably doesn't work very well
      */
-    private void guessDetails(File file, Map<String, Object> tags) {
+    private static void guessDetails(File file, Map<String, Object> tags) {
         int trackno = 0, discno = 0;
-        String title = null, artist = null, album = null;
+        String title, artist = null, album = null;
         String filename = file.getName().trim();
         int z = filename.lastIndexOf(".");
         if (z == filename.length() - 4)
@@ -241,12 +234,12 @@ public class ID3Tag implements ourtunes.music.Song {
         in.seek(in.length() - 128);
         in.read(id3);
         if (id3[0] == 'T' && id3[1] == 'A' && id3[2] == 'G') {
-            tags.put("TIT2", new String(id3, 3, 30, "ISO-8859-1").trim());
-            tags.put("TPE1", new String(id3, 33, 30, "ISO-8859-1").trim());
-            tags.put("TALB", new String(id3, 63, 30, "ISO-8859-1").trim());
-            tags.put("TYER", new String(id3, 93, 4, "ISO-8859-1").trim());
+            tags.put("TIT2", new String(id3, 3, 30, StandardCharsets.ISO_8859_1).trim());
+            tags.put("TPE1", new String(id3, 33, 30, StandardCharsets.ISO_8859_1).trim());
+            tags.put("TALB", new String(id3, 63, 30, StandardCharsets.ISO_8859_1).trim());
+            tags.put("TYER", new String(id3, 93, 4, StandardCharsets.ISO_8859_1).trim());
             tags.put("TRCK", "" + ((int) id3[126]));
-            tags.put("COMM", new String(id3, 97, (trackno == 0 ? 30 : 28), "ISO-8859-1").trim());
+            tags.put("COMM", new String(id3, 97, (trackno == 0 ? 30 : 28), StandardCharsets.ISO_8859_1).trim());
             if (id3[127] < 126 && id3[127] >= 0) {
                 tags.put("TCON", genres[id3[127]]);
             }
@@ -269,11 +262,11 @@ public class ID3Tag implements ourtunes.music.Song {
             int version = 0x020000 + (in.readByte() << 8) + in.readByte();
             int id3flags = in.readByte();
             id3v2end = (int) (readSyncInt(in) + in.getFilePointer());
-//logger.info("READ ID3 v"+Integer.toHexString(version)+" flags="+Integer.toHexString(id3flags)+" header to "+id3v2end);
+//logger.log(Level.INFO, "READ ID3 v"+Integer.toHexString(version)+" flags="+Integer.toHexString(id3flags)+" header to "+id3v2end);
             if ((id3flags & 0x40) == 0x40) {
                 int size = readInt(in);
                 in.seek(in.getFilePointer() + size - 4);
-//logger.info("  SKIPPING EXTENDED HEADER OF "+size+" bytes");
+//logger.log(Level.INFO, "  SKIPPING EXTENDED HEADER OF "+size+" bytes");
             }
             if (version > id3version) { // Accept later versions over earlier
                 id3version = version;
@@ -281,13 +274,13 @@ public class ID3Tag implements ourtunes.music.Song {
                     do {
                         byte[] b = new byte[4];
                         in.read(b);
-                        String tag = new String(b, "ISO-8859-1");
+                        String tag = new String(b, StandardCharsets.ISO_8859_1);
                         if (tag.equals("\0\0\0\0")) {
                             in.seek(id3v2end);
                         } else {
                             int size = readInt(in);
                             int flags = in.read() << 8 + in.read();
-//logger.info("  READ TAG "+tag+" size="+size+" flags="+flags+" pointer="+in.getFilePointer());
+//logger.log(Level.INFO, "  READ TAG "+tag+" size="+size+" flags="+flags+" pointer="+in.getFilePointer());
                             if (size > id3v2end || size < 0) { // Catch bad data
                                 System.err.println("  BAD TAG " + tag + " in \"" + filename + "\": skipping");
                                 in.seek(id3v2end);
@@ -302,7 +295,7 @@ public class ID3Tag implements ourtunes.music.Song {
                                         String val;
                                         if ("COMM".equals(tag)) {
                                             val = new String(b, 4, b.length - 4, encoding).trim();
-                                            lang = new String(b, 1, 3, "ISO-8859-1");
+                                            lang = new String(b, 1, 3, StandardCharsets.ISO_8859_1);
                                             if (val.startsWith("iTunes_CDDB_1")) {
                                                 tags.put("CDDB", val.substring(12));
                                             } else if (val.startsWith("iTunNORM\u0000")) {
@@ -317,7 +310,7 @@ public class ID3Tag implements ourtunes.music.Song {
                                                         lval2 = lval1;
                                                         rval2 = rval1;
                                                     }
-                                                    gain = (float) (-10 * Math.log(lval2 > rval2 ? lval2 : rval2) /
+                                                    gain = (float) (-10 * Math.log(Math.max(lval2, rval2)) /
                                                                     Math.log(10));
                                                     origgain = val.substring(10);
                                                     if (gain < -25 || gain > 25 || gain != gain || Float.isInfinite(gain)) {
@@ -342,7 +335,7 @@ public class ID3Tag implements ourtunes.music.Song {
                                 } else if (tag.equals("APIC")) {
                                     setPictureTag(b, tags, false);
                                 } else if (tag.equals("MCDI")) {
-                                    StringBuffer s = new StringBuffer(b.length * 2);
+                                    StringBuilder s = new StringBuilder(b.length * 2);
                                     int len = b.length - 1;
                                     while (len > 0 && b[len] == 0)
                                         len--;
@@ -367,7 +360,7 @@ public class ID3Tag implements ourtunes.music.Song {
                     do {
                         byte[] b = new byte[3];
                         in.read(b);
-                        String tag = new String(b, "ISO-8859-1").intern();
+                        String tag = new String(b, StandardCharsets.ISO_8859_1).intern();
                         if (tag.equals("\0\0\0")) {
                             in.seek(id3v2end);
                         } else {
@@ -379,38 +372,38 @@ public class ID3Tag implements ourtunes.music.Song {
                             } else {
                                 b = new byte[size];
                                 in.read(b);
-                                if (tag.charAt(0) == 'T' || tag == "COM" || tag == "PIC") {
+                                if (tag.charAt(0) == 'T' || tag.equals("COM") || tag.equals("PIC")) {
                                     String encoding = b[0] == 0 ? "ISO-8859-1" : "UTF-16";
                                     try {
                                         String val = new String(b, 1, b.length - 1, encoding).trim();
-                                        if (tag == "TAL")
+                                        if (tag.equals("TAL"))
                                             tag = "TALB";
-                                        else if (tag == "TCO")
+                                        else if (tag.equals("TCO"))
                                             tag = "TCON";
-                                        else if (tag == "TP1")
+                                        else if (tag.equals("TP1"))
                                             tag = "TPE1";
-                                        else if (tag == "TP2")
+                                        else if (tag.equals("TP2"))
                                             tag = "TPE2";
-                                        else if (tag == "TCM")
+                                        else if (tag.equals("TCM"))
                                             tag = "TCOM";
-                                        else if (tag == "COM")
+                                        else if (tag.equals("COM"))
                                             tag = "COMM";
-                                        else if (tag == "TT1")
+                                        else if (tag.equals("TT1"))
                                             tag = "TIT1";
-                                        else if (tag == "TT2")
+                                        else if (tag.equals("TT2"))
                                             tag = "TIT2";
-                                        else if (tag == "TT2")
+                                        else if (tag.equals("TT2"))
                                             tag = "TIT2";
-                                        else if (tag == "TRK")
+                                        else if (tag.equals("TRK"))
                                             tag = "TRCK";
-                                        else if (tag == "TYE")
+                                        else if (tag.equals("TYE"))
                                             tag = "TYER";
-                                        else if (tag == "PIC") {
+                                        else if (tag.equals("PIC")) {
                                             setPictureTag(b, tags, true);
                                             tag = null;
                                         } else
                                             tag = null;
-                                        if ("COMM".equals(tag) && val.indexOf("iTunes_CDDB_1") >= 0) {
+                                        if ("COMM".equals(tag) && val.contains("iTunes_CDDB_1")) {
                                             tag = "CDDB";
                                             val = val.substring(12);
                                         }
@@ -455,19 +448,19 @@ public class ID3Tag implements ourtunes.music.Song {
         sum = adler.getValue();
     }
 
-    private boolean badComment(String val) {
-        if (val.indexOf("CDDB") >= 0)
+    private static boolean badComment(String val) {
+        if (val.contains("CDDB"))
             return true;
-        if (val.indexOf("YEAR: ") >= 0)
+        if (val.contains("YEAR: "))
             return true;
-        if (val.indexOf("iTunNORM") >= 0)
+        if (val.contains("iTunNORM"))
             return true;
-        if (val.indexOf("iTunPGAP") >= 0)
+        if (val.contains("iTunPGAP"))
             return true;
-        if (val.indexOf("Easy CD-DA") >= 0)
+        if (val.contains("Easy CD-DA"))
             return true;
         try {
-            Long.parseLong(val.substring(val.length() - 8, val.length()), 16);
+            Long.parseLong(val.substring(val.length() - 8), 16);
             return true;
         } catch (Exception e) {
         }
@@ -479,19 +472,19 @@ public class ID3Tag implements ourtunes.music.Song {
         return false;
     }
 
-    private boolean setPictureTag(byte[] b, Map<String, Object> tags, boolean id322) throws IOException {
+    private static boolean setPictureTag(byte[] b, Map<String, Object> tags, boolean id322) throws IOException {
         String encoding = b[0] == 0 ? "ISO-8859-1" : "UTF-16";
         int i = 4;
         if (!id322)
             for (i = 1; b[i] != 0; i++)
                 ;
-        String mimetype = new String(b, 1, i - 1, "ISO-8859-1");
+        String mimetype = new String(b, 1, i - 1, StandardCharsets.ISO_8859_1);
         if (!id322)
             i++;
         int pictype = b[i];
         if (pictype == 0 || pictype == 3 || pictype == 112) {
             int oldi = i + 1;
-            if (encoding == "UTF-16") {
+            if (encoding.equals("UTF-16")) {
                 for (i = oldi; b[i] != 0 || b[i + 1] != 0; i += 2)
                     ;
             } else {
@@ -499,21 +492,21 @@ public class ID3Tag implements ourtunes.music.Song {
                     ;
             }
             String description = new String(b, oldi, i - oldi, encoding);
-            i += encoding == "UTF-16" ? 2 : 1;
+            i += encoding.equals("UTF-16") ? 2 : 1;
             byte[] pic = new byte[b.length - i];
 
-            if (mimetype.equals("PNG"))
-                mimetype = "image/png";
-            else if (mimetype.equals("JPG"))
-                mimetype = "image/jpeg";
-            else if (mimetype.equals("GIF"))
-                mimetype = "image/gif";
+            mimetype = switch (mimetype) {
+                case "PNG" -> "image/png";
+                case "JPG" -> "image/jpeg";
+                case "GIF" -> "image/gif";
+                default -> mimetype;
+            };
             if (pic.length > 200 && mimetype.startsWith("image/")) {
                 System.arraycopy(b, i, pic, 0, pic.length);
                 if (mimetype.equals("image/jpg"))
                     mimetype = "image/jpeg";
                 tags.put("APIC.type", mimetype);
-                if (description.length() > 0)
+                if (!description.isEmpty())
                     tags.put("APIC.description", description);
                 tags.put("APIC.data", pic);
                 return true;
@@ -529,7 +522,7 @@ public class ID3Tag implements ourtunes.music.Song {
      * Read technical bits of MP3. Sets bitrate, samplerate, time, vbr
      */
     private void readBitrate(String file, RandomAccessFile in) throws IOException {
-        final int[][] bitratetable = {
+        int[][] bitratetable = {
             {
                 0, 0, 0, 0, 0
             }, {
@@ -564,7 +557,7 @@ public class ID3Tag implements ourtunes.music.Song {
                 0, 0, 0, 0, 0
             }
         };
-        final int[][] sampleratetable = {
+        int[][] sampleratetable = {
             {
                 44100, 22050, 11025
             }, {
@@ -575,7 +568,7 @@ public class ID3Tag implements ourtunes.music.Song {
                 0, 0, 0
             }
         };
-        final double[] vbrtable = {
+        double[] vbrtable = {
             -1, 1152, 1152, 384
         };
 
@@ -632,7 +625,7 @@ public class ID3Tag implements ourtunes.music.Song {
         }
     }
 
-    private static final int getBits(byte b, int s, int e) {
+    private static int getBits(byte b, int s, int e) {
         return (b >> s) & ((1 << (e - s + 1)) - 1);
     }
 

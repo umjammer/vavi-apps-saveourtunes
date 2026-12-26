@@ -12,6 +12,8 @@
 package ourtunes.music;
 
 import java.io.File;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
@@ -36,6 +38,9 @@ import org.jaudiotagger.tag.Tag;
  * @version 0.5
  */
 public class AAC implements Song {
+
+    private static final Logger logger = System.getLogger(AAC.class.getName());
+
     public AAC(File f) {
 
         try {
@@ -44,7 +49,7 @@ public class AAC implements Song {
             af = null;
         } catch (Exception e) {
             System.out.println("Problem reading Audio File!");
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             t = null;
         }
     }
@@ -79,7 +84,7 @@ public class AAC implements Song {
     }
 
     public String toString() {
-        return new String("[AAC Title: " + getTitle() + "::Artist: " + getArtist() + "]");
+        return "[AAC Title: " + getTitle() + "::Artist: " + getArtist() + "]";
     }
 
     public void close() {

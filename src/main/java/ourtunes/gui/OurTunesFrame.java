@@ -18,7 +18,8 @@ import java.awt.Point;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -53,6 +54,9 @@ import ourtunes.about.AboutFrame;
  * @version 0.5
  */
 public class OurTunesFrame extends JFrame {
+
+    private static final Logger logger = System.getLogger(OurTunesFrame.class.getName());
+
     public OurTunesFrame() {
         setTitle("ourTunes build 1.7g");
         setResizable(false);
@@ -92,75 +96,65 @@ public class OurTunesFrame extends JFrame {
         options.add(interrupt);
         options.add(exit);
         menuBar.add(options);
-        exit.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                int choice = JOptionPane.showConfirmDialog(OurTunesFrame.this,
-                                                           "Are you sure you" + " want to exit?",
-                                                           "Exit",
-                                                           JOptionPane.YES_NO_OPTION);
-                if (choice == JOptionPane.YES_OPTION)
-                    System.exit(0);
-            }
+        exit.addActionListener(event -> {
+            int choice = JOptionPane.showConfirmDialog(OurTunesFrame.this,
+                                                       "Are you sure you" + " want to exit?",
+                                                       "Exit",
+                                                       JOptionPane.YES_NO_OPTION);
+            if (choice == JOptionPane.YES_OPTION)
+                System.exit(0);
         });
 
-        about.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                Point p = OurTunesFrame.this.getLocation();
-                if (p.x >= 600 || p.x < 0)
-                    p.x = 400;
-                if (p.y >= 800 || p.y < 0)
-                    p.y = 400;
+        about.addActionListener(event -> {
+            Point p = OurTunesFrame.this.getLocation();
+            if (p.x >= 600 || p.x < 0)
+                p.x = 400;
+            if (p.y >= 800 || p.y < 0)
+                p.y = 400;
 
-                JFrame f = new AboutFrame();
-                f.setLocation(p.x, p.y);
-                f.setVisible(true);
+            JFrame f = new AboutFrame();
+            f.setLocation(p.x, p.y);
+            f.setVisible(true);
+        });
+        view.addActionListener(event -> {
+            Point p = OurTunesFrame.this.getLocation();
+            if (p.x >= 600 || p.x < 0)
+                p.x = 400;
+            if (p.y >= 800 || p.y < 0)
+                p.y = 400;
+            try {
+
+                // Note: I made the constructor to this class public, and
+                // added
+                // a few known services to the list.
+                JFrame browser = new com.strangeberry.jmdns.tools.Browser(Shared.getJmDNSInstance());
+                browser.setLocation(p.x, p.y);
+                browser.setVisible(true);
+            } catch (Exception e) {
+                logger.log(Level.ERROR, e.getMessage(), e);
+                JOptionPane.showMessageDialog(OurTunesFrame.this,
+                                              "Could not launch the Bonjour discovery." +
+                                                                  "  launch ourTunes from the console for more info.");
             }
         });
-        view.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                Point p = OurTunesFrame.this.getLocation();
-                if (p.x >= 600 || p.x < 0)
-                    p.x = 400;
-                if (p.y >= 800 || p.y < 0)
-                    p.y = 400;
-                try {
+        interrupt.addActionListener(event -> {
+            Thread[] arr = new Thread[Thread.activeCount() + 1];
+            Thread.enumerate(arr);
 
-                    // Note: I made the constructor to this class public, and
-                    // added
-                    // a few known services to the list.
-                    JFrame browser = new com.strangeberry.jmdns.tools.Browser(Shared.getJmDNSInstance());
-                    browser.setLocation(p.x, p.y);
-                    browser.setVisible(true);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    JOptionPane.showMessageDialog(OurTunesFrame.this,
-                                                  "Could not launch the Bonjour discovery." +
-                                                                      "  launch ourTunes from the console for more info.");
+            for (Thread t : arr) {
+                if (t == null)
+                    continue;
+                if (t.getName().startsWith("Pass-through")) {
+                    System.out.println(t);
+                    t.interrupt();
                 }
             }
         });
-        interrupt.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                Thread[] arr = new Thread[Thread.activeCount() + 1];
-                Thread.enumerate(arr);
-
-                for (Thread t : arr) {
-                    if (t == null)
-                        continue;
-                    if (t.getName().startsWith("Pass-through")) {
-                        System.out.println(t);
-                        t.interrupt();
-                    }
-                }
-            }
-        });
-        folders.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                FolderChooser fc = new FolderChooser(OurTunesFrame.this);
-                String directory = fc.selectFolder();
-                if (directory != null)
-                    Shared.setProperty("home", directory);
-            }
+        folders.addActionListener(event -> {
+            FolderChooser fc = new FolderChooser(OurTunesFrame.this);
+            String directory = fc.selectFolder();
+            if (directory != null)
+                Shared.setProperty("home", directory);
         });
 
         setJMenuBar(menuBar);

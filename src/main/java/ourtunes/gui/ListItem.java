@@ -23,7 +23,7 @@ package ourtunes.gui;
  * @version 1.0 (no major changes will be made to this class)
  */
 public class ListItem {
-    private String instance;
+    private final String instance;
 
     public ListItem(String instance) {
         this.instance = instance;

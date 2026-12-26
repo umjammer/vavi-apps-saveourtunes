@@ -12,13 +12,15 @@
 package ourtunes.net;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.logging.Logger;
 
 import ourtunes.Shared;
 
@@ -135,7 +137,7 @@ class PassThrough extends Thread {
             sis = iTunesServer.getInputStream();
             sos = iTunesServer.getOutputStream();
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             System.exit(1);
         }
 
@@ -148,7 +150,7 @@ class PassThrough extends Thread {
                     sos.write(b);
                     sos.flush();
                     event = new TrafficEvent(b, TrafficEvent.FROM_CLIENT, this);
-                    logger.info("writing data to server...");
+                    logger.log(Level.INFO, "writing data to server...");
                     oldTime = System.currentTimeMillis();
 
                     // Alert the listener to traffic received.
@@ -184,13 +186,13 @@ class PassThrough extends Thread {
                 // Interrupt mechanism for the thread.
                 // I chose to throw an exception instead of break the loop.
                 if (this.isInterrupted() || isInterrupted) {
-                    logger.info("Interrupted due to completed download.");
+                    logger.log(Level.INFO, "Interrupted due to completed download.");
                     error = true;
                     throw new InterruptedException("Download complete");
                 }
 
                 if (System.currentTimeMillis() - oldTime > 10000 && iTunesClient.isConnected()) {
-                    logger.info("went to sleep");
+                    logger.log(Level.INFO, "went to sleep");
                     sleep(9990);
                 } // 9.99 seconds
 
@@ -198,9 +200,9 @@ class PassThrough extends Thread {
             } while ((System.currentTimeMillis() - oldTime) < 10000 ||
                      (iTunesClient.isConnected() && iTunesServer.isConnected()));
         } catch (InterruptedException ie) {
-            ie.printStackTrace();
+            logger.log(Level.ERROR, ie.getMessage(), ie);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
 
             // Report to the gui
             if (Shared.panel.isStatusAvailable())
@@ -209,20 +211,15 @@ class PassThrough extends Thread {
         }
 
         trafficl.trafficReceived(new TrafficEvent(null, TrafficEvent.INTERRUPT_EVENT, this));
-        logger.info("end of a thread run() method!");
+        logger.log(Level.INFO, "end of a thread run() method!");
     }
 
-    protected void finalize() {
+    public void close() throws IOException  {
         System.out.println("Pass-through thread death - Garbage Collection!");
-        try {
-            iTunesClient.close();
-            iTunesServer.close();
-            // fout.close();
-            // log.delete();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        iTunesClient.close();
+        iTunesServer.close();
+        // fout.close();
+        // log.delete();
     }
 
     public void interrupt() {
@@ -233,15 +230,15 @@ class PassThrough extends Thread {
 
     public boolean isInterrupted() {
         if (isInterrupted)
-            logger.info("Pass-through thread was interrupted");
+            logger.log(Level.INFO, "Pass-through thread was interrupted");
         return (super.isInterrupted() || isInterrupted);
     }
 
-    public void closeSockets() {
-        finalize();
+    public void closeSockets() throws IOException {
+        close();
     }
 
-    private Socket iTunesClient;
+    private final Socket iTunesClient;
 
     private Socket iTunesServer;
 
@@ -257,11 +254,11 @@ class PassThrough extends Thread {
 
     private byte[] b = null; // caching array
 
-    private TrafficListener trafficl; // thread specific traffic listener.
+    private final TrafficListener trafficl; // thread specific traffic listener.
 
     private InetAddress server;
 
-    private File log;
+    private final File log;
 
     private boolean recordData;
 
@@ -271,5 +268,5 @@ class PassThrough extends Thread {
 
     static int counter = 1;
 
-    private static Logger logger = Logger.getLogger(PassThrough.class.getName());
+    private static final Logger logger = System.getLogger(PassThrough.class.getName());
 }

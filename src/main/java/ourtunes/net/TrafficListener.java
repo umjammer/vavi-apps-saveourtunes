@@ -40,5 +40,5 @@ public interface TrafficListener {
      * Indicates that a pass-through thread has captured data, and it is
      * available for use.
      */
-    public void trafficReceived(TrafficEvent event);
+    void trafficReceived(TrafficEvent event);
 }

@@ -32,9 +32,9 @@ import java.util.Calendar;
  */
 public class GenericSong implements Song {
 
-    private String info;
+    private final String info;
 
-    private File f;
+    private final File f;
 
     public GenericSong(File f, String info) {
         this.info = info;

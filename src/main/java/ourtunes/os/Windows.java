@@ -16,6 +16,8 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Properties;
 
 
@@ -33,6 +35,9 @@ import java.util.Properties;
  * @version 0.5
  */
 public class Windows implements OS {
+
+    private static final Logger logger = System.getLogger(Windows.class.getName());
+
     static {
         String user = System.getProperty("user.home");
         String sep = System.getProperty("file.separator");
@@ -57,7 +62,7 @@ public class Windows implements OS {
         } catch (IOException e) {
             if (conf != null)
                 conf.delete();
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             return false;
         }
 
@@ -85,7 +90,7 @@ public class Windows implements OS {
         try {
             p.loadFromXML(fis);
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             conf.delete();
             return null;
         }
@@ -100,9 +105,9 @@ public class Windows implements OS {
             javax.swing.SwingUtilities.updateComponentTreeUI(ourtunes.Shared.panel);
         } catch (Exception e) {
             // Funny, the look and feel didn't change.
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
         }
     }
 
-    private static String defaultDirectory;
+    private static final String defaultDirectory;
 }

@@ -12,6 +12,8 @@
 package ourtunes;
 
 import java.io.File;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
@@ -73,6 +75,8 @@ import ourtunes.os.Windows;
  */
 public class Shared {
 
+    private static final Logger logger = System.getLogger(Shared.class.getName());
+
     // class objects
 
     private static NumberFormat fmt;
@@ -100,19 +104,19 @@ public class Shared {
                                           "ourtunes could not open a socket on the " +
                                                 "\nnetwork interface with this IP address:  " + (host == null ? "none" : host) +
                                                 "." + " Check your firewall and connection and try again.");
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             System.exit(1);
         } catch (Exception e) {
             System.out.println("could not start ourTunes:  ");
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             System.exit(1);
         }
 
         // Provide support for the configuration of ourTunes.
         String os = System.getProperty("os.name").toLowerCase();
-        if (os.indexOf("windows") != -1)
+        if (os.contains("windows"))
             opSys = new Windows();
-        else if (os.indexOf("mac") != -1)
+        else if (os.contains("mac"))
             opSys = new Mac();
         else {
             JOptionPane.showMessageDialog(null,
@@ -187,7 +191,7 @@ public class Shared {
                 System.out.println("Unknown file:  " + extension);
                 name = getRandom() + extension;
             }
-            if (name.indexOf("%R") != -1)
+            if (name.contains("%R"))
                 name = name.replaceAll("%R", getSequential());
             name = name.replaceAll("%r", getRandom());
             name = name.replaceAll("%e", extension);
@@ -198,15 +202,15 @@ public class Shared {
             System.out.println(name);
             // If the filename contains illegal characters, replace them
             name = name.replaceAll("\\\\", "_");
-            name = name.replaceAll("/", "_");
-            name = name.replaceAll("<", "_");
-            name = name.replaceAll(">", "_");
-            name = name.replaceAll("\"", "_");
+            name = name.replace("/", "_");
+            name = name.replace("<", "_");
+            name = name.replace(">", "_");
+            name = name.replace("\"", "_");
             name = name.replaceAll("\\?", "_");
             name = name.replaceAll("\\|", "_");
             name = name.replaceAll("\\*", "_");
-            name = name.replaceAll(":", "_");
-            name = name.replaceAll("%", "_");
+            name = name.replace(":", "_");
+            name = name.replace("%", "_");
 
             s.close();
         } catch (java.io.IOException e) {
@@ -258,10 +262,10 @@ public class Shared {
     public static String getHTMLText(ServiceInfo info) {
         // Note, this method just inserts "<br>" instead of line breaks for
         // display purposes.
-        StringBuffer buf = new StringBuffer();
+        StringBuilder buf = new StringBuilder();
 
         // code copy: com.strangeberry.jmdns.tools.Browser
-        for (Enumeration names = info.getPropertyNames(); names.hasMoreElements();) {
+        for (Enumeration<String> names = info.getPropertyNames(); names.hasMoreElements();) {
             String prop = (String) names.nextElement();
             buf.append(prop);
             buf.append('=');

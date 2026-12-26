@@ -26,8 +26,11 @@ import java.awt.Color;
 import java.awt.Container;
 import java.awt.GridLayout;
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.util.Arrays;
 import java.util.Enumeration;
-import java.util.Vector;
+import java.util.List;
 
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceEvent;
@@ -45,7 +48,6 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import javax.swing.table.AbstractTableModel;
 
 
@@ -55,20 +57,23 @@ import javax.swing.table.AbstractTableModel;
  * @author Arthur van Hoff, Werner Randelshofer
  * @version %I%, %G%
  */
-public class Browser extends JFrame implements ServiceListener, ServiceTypeListener, ListSelectionListener {
+public class Browser extends JFrame implements ServiceListener, ServiceTypeListener {
+
+    static Logger logger = System.getLogger(Browser.class.getName());
+
     JmDNS jmdns;
 
-    Vector headers;
+    List<String> headers;
 
     String type;
 
-    DefaultListModel types;
+    DefaultListModel<String> types;
 
-    JList typeList;
+    JList<String> typeList;
 
-    DefaultListModel services;
+    DefaultListModel<String> services;
 
-    JList serviceList;
+    JList<String> serviceList;
 
     JTextArea info;
 
@@ -81,12 +86,12 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
         Container content = getContentPane();
         content.setLayout(new GridLayout(1, 3));
 
-        types = new DefaultListModel();
-        typeList = new JList(types);
+        types = new DefaultListModel<>();
+        typeList = new JList<>(types);
         typeList.setBorder(border);
         typeList.setBackground(bg);
         typeList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        typeList.addListSelectionListener(this);
+        typeList.addListSelectionListener(this::valueChanged);
 
         JPanel typePanel = new JPanel();
         typePanel.setLayout(new BorderLayout());
@@ -97,12 +102,12 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
                                       JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED));
         content.add(typePanel);
 
-        services = new DefaultListModel();
-        serviceList = new JList(services);
+        services = new DefaultListModel<>();
+        serviceList = new JList<>(services);
         serviceList.setBorder(border);
         serviceList.setBackground(bg);
         serviceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        serviceList.addListSelectionListener(this);
+        serviceList.addListSelectionListener(this::valueChanged);
 
         JPanel servicePanel = new JPanel();
         servicePanel.setLayout(new BorderLayout());
@@ -128,84 +133,72 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
                                       JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED));
         content.add(infoPanel);
 
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocation(100, 100);
-        setSize(600, 400);
+        setSize(600, 480);
 
         jmdns.addServiceTypeListener(this);
 
         // register some well known types
-        String list[] = new String[] {
+        String[] list = new String[] {
             "_http._tcp.local.", "_ftp._tcp.local.", "_tftp._tcp.local.", "_ssh._tcp.local.", "_smb._tcp.local.",
             "_printer._tcp.local.", "_airport._tcp.local.", "_afpovertcp._tcp.local.", "_ichat._tcp.local.",
-            "_eppc._tcp.local.", "_presence._tcp.local.", "_raop._tcp.local.", "_daap._tcp.local.", "_dacp._tcp.local."
+            "_eppc._tcp.local.", "_presence._tcp.local.", "_raop._tcp.local.", "_daap._tcp.local.", "_dacp._tcp.local.",
+            "_odisk._tcp.local."
         };
 
-        for (int i = 0; i < list.length; i++) {
-            jmdns.registerServiceType(list[i]);
+        for (String s : list) {
+            jmdns.registerServiceType(s);
         }
+
+        setVisible(true);
     }
 
     /**
      * Add a service.
      */
     public void serviceAdded(ServiceEvent event) {
-        final String name = event.getName();
+        String name = event.getName();
 
-        System.out.println("ADD: " + name);
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                insertSorted(services, name);
-            }
-        });
+        logger.log(Level.INFO, "ADD: " + name);
+        SwingUtilities.invokeLater(() -> insertSorted(services, name));
     }
 
     /**
      * Remove a service.
      */
     public void serviceRemoved(ServiceEvent event) {
-        final String name = event.getName();
+        String name = event.getName();
 
-        System.out.println("REMOVE: " + name);
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                services.removeElement(name);
-            }
-        });
+        logger.log(Level.INFO, "REMOVE: " + name);
+        SwingUtilities.invokeLater(() -> services.removeElement(name));
     }
 
     /**
      * A new service type was <discovered.
      */
     public void serviceTypeAdded(ServiceEvent event) {
-        final String type = event.getType();
+        String type = event.getType();
 
-        System.out.println("TYPE: " + type);
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                insertSorted(types, type);
-            }
-        });
+        logger.log(Level.INFO, "TYPE: " + type);
+        SwingUtilities.invokeLater(() -> insertSorted(types, type));
     }
 
     public void subTypeForServiceTypeAdded(ServiceEvent event) {
-        final String type = event.getType();
+        String type = event.getType();
 
-        System.out.println("SUBTYPE: " + type);
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                insertSorted(types, type);
-            }
-        });
+        logger.log(Level.INFO, "SUBTYPE: " + type);
+        SwingUtilities.invokeLater(() -> insertSorted(types, type));
     }
 
-    void insertSorted(DefaultListModel model, String value) {
-        for (int i = 0, n = model.getSize(); i < n; i++) {
-            if (value.compareToIgnoreCase((String) model.elementAt(i)) < 0) {
-                model.insertElementAt(value, i);
-                return;
-            }
-        }
+    void insertSorted(DefaultListModel<String> model, String value) {
+        // TODO sort not works
+//        for (int i = 0, n = model.getSize(); i < n; i++) {
+//            if (value.compareToIgnoreCase(model.get(i)) < 0) {
+//                model.set(i, value);
+//                return;
+//            }
+//        }
         model.addElement(value);
     }
 
@@ -217,12 +210,13 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
         String type = event.getType();
         ServiceInfo info = event.getInfo();
 
+logger.log(Level.DEBUG, "here3: " + name + ", " + type + ", " + serviceList.getSelectedValue());
         if (name.equals(serviceList.getSelectedValue())) {
             if (info == null) {
                 this.info.setText("service not found");
             } else {
 
-                StringBuffer buf = new StringBuffer();
+                StringBuilder buf = new StringBuilder();
                 buf.append(name);
                 buf.append('.');
                 buf.append(type);
@@ -231,12 +225,12 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
                 buf.append(':');
                 buf.append(info.getPort());
                 buf.append('\n');
-                buf.append(info.getAddress());
+                buf.append(Arrays.toString(info.getHostAddresses()));
                 buf.append(':');
                 buf.append(info.getPort());
                 buf.append('\n');
-                for (Enumeration names = info.getPropertyNames(); names.hasMoreElements();) {
-                    String prop = (String) names.nextElement();
+                for (Enumeration<String> names = info.getPropertyNames(); names.hasMoreElements();) {
+                    String prop = names.nextElement();
                     buf.append(prop);
                     buf.append('=');
                     buf.append(info.getPropertyString(prop));
@@ -251,23 +245,23 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
     /**
      * List selection changed.
      */
-    public void valueChanged(ListSelectionEvent e) {
+    private void valueChanged(ListSelectionEvent e) {
         if (!e.getValueIsAdjusting()) {
             if (e.getSource() == typeList) {
-                type = (String) typeList.getSelectedValue();
+                type = typeList.getSelectedValue();
                 jmdns.removeServiceListener(type, this);
                 services.setSize(0);
                 info.setText("");
                 if (type != null) {
                     jmdns.addServiceListener(type, this);
+logger.log(Level.DEBUG, "add service listener: " + type);
                 }
             } else if (e.getSource() == serviceList) {
-                String name = (String) serviceList.getSelectedValue();
+                String name = serviceList.getSelectedValue();
                 if (name == null) {
                     info.setText("");
                 } else {
-                    System.out.println(this + " valueChanged() type:" + type + " name:" + name);
-                    System.out.flush();
+                    logger.log(Level.INFO, this + " valueChanged() type:" + type + " name:" + name);
                     ServiceInfo service = jmdns.getServiceInfo(type, name);
                     if (service == null) {
                         info.setText("service not found");
@@ -317,7 +311,7 @@ public class Browser extends JFrame implements ServiceListener, ServiceTypeListe
     /**
      * Main program.
      */
-    public static void main(String argv[]) throws IOException {
+    public static void main(String[] argv) throws IOException {
         new Browser(JmDNS.create());
     }
 }

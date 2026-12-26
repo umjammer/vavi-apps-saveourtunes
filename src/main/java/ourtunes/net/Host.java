@@ -12,11 +12,12 @@
 package ourtunes.net;
 
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.logging.Logger;
 
 
 /**
@@ -37,9 +38,9 @@ import java.util.logging.Logger;
  * @since September 1, 2007
  * @version 0.5
  */
-public class Host extends Thread {
+public class Host extends Thread implements AutoCloseable {
 
-    Logger l = Logger.getLogger(Host.class.getName());
+    Logger logger = System.getLogger(Host.class.getName());
 
     public Host() throws IOException {
         super("Host3688");
@@ -60,25 +61,21 @@ public class Host extends Thread {
                     return;
                 Thread t = new PassThrough(socket);
                 t.start();
-                l.info("Socket Details:");
-                l.info(socket.toString());
+                logger.log(Level.INFO, "Socket Details:");
+                logger.log(Level.INFO, socket.toString());
 
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             System.exit(1);
         }
     }
 
-    public void finalize() {
-        try {
-            s.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+    public void close() throws IOException {
+        s.close();
     }
 
-    private ServerSocket s;
+    private final ServerSocket s;
 
     private String server;
 }

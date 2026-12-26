@@ -29,9 +29,9 @@ import javax.swing.JFileChooser;
  */
 public class FolderChooser {
 
-    private Component parent;
+    private final Component parent;
 
-    private JFileChooser chooser;
+    private final JFileChooser chooser;
 
     public FolderChooser(Component parent) {
         this.parent = parent;

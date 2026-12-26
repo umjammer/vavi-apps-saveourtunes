@@ -50,11 +50,7 @@ public class Message extends JFrame {
         panel.add(msg);
         panel.add(button);
 
-        button.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                Message.this.dispose();
-            }
-        });
+        button.addActionListener(event -> Message.this.dispose());
 
         getContentPane().add(panel);
         pack();

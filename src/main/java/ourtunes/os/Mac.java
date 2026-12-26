@@ -16,6 +16,8 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Properties;
 
 
@@ -34,7 +36,9 @@ import java.util.Properties;
  */
 public class Mac implements OS {
 
-    private static String defaultDirectory;
+    private static final Logger logger = System.getLogger(Mac.class.getName());
+
+    private static final String defaultDirectory;
 
     static {
         String user = System.getProperty("user.home");
@@ -60,7 +64,7 @@ public class Mac implements OS {
         } catch (IOException e) {
             if (conf != null)
                 conf.delete();
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             return false;
         }
 
@@ -72,8 +76,8 @@ public class Mac implements OS {
         // in the default directory. If not, then we return
         // null because it wasn't found.
         File conf = new File(defaultDirectory, "config.xml");
-        FileInputStream fis = null;
-        Properties p = null;
+        FileInputStream fis;
+        Properties p;
 
         if (!conf.exists())
             return null;
@@ -88,7 +92,7 @@ public class Mac implements OS {
         try {
             p.loadFromXML(fis);
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
             conf.delete();
             return null;
         }
@@ -104,7 +108,7 @@ public class Mac implements OS {
 
         } catch (Exception e) {
             // Funny, the look and feel didn't change.
-            e.printStackTrace();
+            logger.log(Level.ERROR, e.getMessage(), e);
         }
     }
 }

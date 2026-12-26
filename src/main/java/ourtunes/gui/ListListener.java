@@ -12,7 +12,8 @@
 package ourtunes.gui;
 
 import java.io.IOException;
-
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceInfo;
 import javax.swing.JList;
@@ -24,7 +25,7 @@ import ourtunes.Shared;
 
 
 /**
- * The ListListener is responsible for coordinating the daapService class and
+ * The ListListener is responsible for coordinating the DaapService class and
  * the GUI list of iTunes libraries. It shouldn't change much from its current
  * form.
  *
@@ -49,6 +50,9 @@ import ourtunes.Shared;
  * @version 0.7
  */
 public class ListListener implements ListSelectionListener {
+
+    private static final Logger logger = System.getLogger(ListListener.class.getName());
+
     public ListListener(OurTunesPanel panel) {
         this.panel = panel;
     }
@@ -65,50 +69,48 @@ public class ListListener implements ListSelectionListener {
             return;
         }
 
-        final JmDNS bonjour = Shared.getJmDNSInstance();
+        JmDNS bonjour = Shared.getJmDNSInstance();
         bonjour.unregisterAllServices();
 
         // get the element selected.
-        JList dlist = (JList) event.getSource();
-        final ListItem item = (ListItem) dlist.getSelectedValue();
+        JList<ListItem> dlist = (JList) event.getSource();
+        ListItem item = (ListItem) dlist.getSelectedValue();
         if (item == null)
             return;
         // request the service for hosting our service with mDNS.
-        Runnable r = new Runnable() {
-            public void run() {
-                panel.setStatus("<code style=\"color:red\"> Creating pass-through thread...</code>");
-                ServiceInfo old = bonjour.getServiceInfo("_daap._tcp.local.", item.toString());
-                Shared.setServer(old.getAddress());
-                // Because this was called in response to a selection,
-                // we should register the service in mDNS and
-                // update the status pane.
-                String text = old.getTextString();
-                // if (Shared.getOS() instanceof ourtunes.os.Windows) text =
-                // text.replaceAll("\n","\r\n");
-                text = text.replaceFirst("\\QMachine Name=\\E", "Machine Name=+");
-                ServiceInfo info = ServiceInfo.create("_daap._tcp.local.", "Tunnel", 3688, text);
-                Shared.setProperty("port.FirstOpen", "1");
-                try {
-                    bonjour.registerService(info);
-                } catch (IOException ex) {
-                    ex.printStackTrace();
-                    JOptionPane.showMessageDialog(panel,
-                                                  "An error occurred registering the Tunnel.\nRun ourTunes from" +
-                                                         " the console or terminal to see more details.");
-                }
-
-                // ...and update the status
-                String status = "<P STYLE=\"color: red;\">**Note:  Do not select another library<br>" +
-                                "while connected to this one.**</p><p>";
-
-                status = status + Shared.getHTMLText(info) + "</P>";
-                panel.setStatus(status);
-
+        Runnable r = () -> {
+            panel.setStatus("<code style=\"color:red\"> Creating pass-through thread...</code>");
+            ServiceInfo old = bonjour.getServiceInfo("_daap._tcp.local.", item.toString());
+            Shared.setServer(old.getAddress());
+            // Because this was called in response to a selection,
+            // we should register the service in mDNS and
+            // update the status pane.
+            String text = old.getTextString();
+            // if (Shared.getOS() instanceof ourtunes.os.Windows) text =
+            // text.replaceAll("\n","\r\n");
+            text = text.replaceFirst("\\QMachine Name=\\E", "Machine Name=+");
+            ServiceInfo info = ServiceInfo.create("_daap._tcp.local.", "Tunnel", 3688, text);
+            Shared.setProperty("port.FirstOpen", "1");
+            try {
+                bonjour.registerService(info);
+            } catch (IOException ex) {
+                logger.log(Level.ERROR, ex.getMessage(), ex);
+                JOptionPane.showMessageDialog(panel,
+                                              "An error occurred registering the Tunnel.\nRun ourTunes from" +
+                                                     " the console or terminal to see more details.");
             }
+
+            // ...and update the status
+            String status = "<P STYLE=\"color: red;\">**Note:  Do not select another library<br>" +
+                            "while connected to this one.**</p><p>";
+
+            status = status + Shared.getHTMLText(info) + "</P>";
+            panel.setStatus(status);
+
         };
         Thread t = new Thread(r, "valueChanged-serviceInfo");
         t.start();
     }
 
-    private OurTunesPanel panel;
+    private final OurTunesPanel panel;
 }
