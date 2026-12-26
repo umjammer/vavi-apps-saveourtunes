@@ -52,7 +52,7 @@ public final class PcmDecoder {
         // the actual format is up to the decoder
         AudioInputStream decoded = AudioSystem.getAudioInputStream(AudioFormat.Encoding.PCM_SIGNED, in);
         AudioFormat actual = decoded.getFormat();
-        if (format.getEncoding().toString().equals("ALAC") && format.getSampleSizeInBits() != actual.getSampleSizeInBits())
+        if (format.getEncoding().toString().equals("ALAC") && format.getSampleSizeInBits() == 24 && actual.getSampleSizeInBits() == 16)
             // vavi-sound-alac 0.3.7 tells 16bit even if it decodes to 24bit, that would be a loud noise
             return new AudioInputStream(decoded, new AudioFormat(actual.getSampleRate(), format.getSampleSizeInBits(),
                                                                  actual.getChannels(), true, actual.isBigEndian()),
