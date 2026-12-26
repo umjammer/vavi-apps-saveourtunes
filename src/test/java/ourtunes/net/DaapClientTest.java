@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import ourtunes.net.DaapClient.Track;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -86,5 +87,19 @@ class DaapClientTest {
     void notDaap() {
         serve("/server-info", "<html>hello, world</html>".getBytes(StandardCharsets.US_ASCII));
         assertThrows(IOException.class, client::getName);
+    }
+
+    @Test
+    void download() throws Exception {
+        byte[] song = new byte[200_000];
+        new java.util.Random(1).nextBytes(song);
+        serve("/login", chunk("mlog", chunk("mlid", 5)));
+        serve("/databases", chunk("avdb", chunk("mlcl", chunk("mlit", chunk("miid", 7)))));
+        serve("/databases/7/items/3.m4a", song);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        java.util.concurrent.atomic.AtomicInteger last = new java.util.concurrent.atomic.AtomicInteger();
+        client.download(new Track(3, "title", "artist", "album", "m4a"), out, last::set);
+        assertArrayEquals(song, out.toByteArray());
+        assertEquals(100, last.get());
     }
 }

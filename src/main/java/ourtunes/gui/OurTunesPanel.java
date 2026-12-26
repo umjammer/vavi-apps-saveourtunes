@@ -35,16 +35,15 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListModel;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
-import javax.swing.table.AbstractTableModel;
 
 import ourtunes.Shared;
+import ourtunes.net.DaapClient;
 import ourtunes.net.DaapClient.Track;
 
 
@@ -85,7 +84,7 @@ public class OurTunesPanel extends JPanel {
 
     private JEditorPane status;
 
-    private final TrackTableModel tracks = new TrackTableModel();
+    private final SongsPanel songs = new SongsPanel(this);
 
     private final ReentrantLock rllist;
 
@@ -96,7 +95,6 @@ public class OurTunesPanel extends JPanel {
         // it.
         JPanel leftPanel = buildLeftPanel();
         JPanel topRight = buildTopPanel();
-        JPanel songs = buildSongsPanel();
         JPanel bottomRight = buildBottomPanel();
         rlstatus = new ReentrantLock();
         rllist = new ReentrantLock(true);
@@ -168,69 +166,17 @@ public class OurTunesPanel extends JPanel {
         return p;
     }
 
-    private JPanel buildSongsPanel() {
-        // This panel lists the songs of the selected library.
-        JPanel p = new JPanel(new GridLayout(1, 1));
-        JTable table = new JTable(tracks);
-        table.setAutoCreateRowSorter(true);
-        p.add(new JScrollPane(table));
-        p.setBorder(BorderFactory.createTitledBorder(new LineBorder(Color.GREEN, 1, true),
-                                                     "Songs",
-                                                     TitledBorder.LEFT,
-                                                     TitledBorder.TOP,
-                                                     new Font("Arial", Font.ITALIC | Font.BOLD, 12)));
-        return p;
-    }
-
-    private static class TrackTableModel extends AbstractTableModel {
-
-        private static final String[] columns = {"Title", "Artist", "Album", "Format"};
-
-        private List<Track> list = List.of();
-
-        void setTracks(List<Track> list) {
-            this.list = list;
-            fireTableDataChanged();
-        }
-
-        @Override
-        public int getRowCount() {
-            return list.size();
-        }
-
-        @Override
-        public int getColumnCount() {
-            return columns.length;
-        }
-
-        @Override
-        public String getColumnName(int column) {
-            return columns[column];
-        }
-
-        @Override
-        public Class<?> getColumnClass(int column) {
-            return String.class;
-        }
-
-        @Override
-        public Object getValueAt(int row, int column) {
-            Track track = list.get(row);
-            return switch (column) {
-                case 0 -> track.title();
-                case 1 -> track.artist();
-                case 2 -> track.album();
-                default -> track.format();
-            };
-        }
-    }
-
     /** Show the songs of a library, unless another library has been selected meanwhile. */
-    public void setTracks(ListItem library, List<Track> songs) {
+    public void setTracks(ListItem library, DaapClient client, List<Track> tracks) {
         SwingUtilities.invokeLater(() -> {
             if (list.getSelectedValue() == library)
-                tracks.setTracks(songs);
+                songs.setTracks(client, tracks);
         });
+    }
+
+    /** @return the panel which lists the songs of the selected library */
+    SongsPanel getSongsPanel() {
+        return songs;
     }
 
     private JPanel buildBottomPanel() {
@@ -297,7 +243,7 @@ public class OurTunesPanel extends JPanel {
                 setStatus("<p style=\"color:red\">The library you were connected to is no longer available" +
                           " on the network.</p>");
                 list.clearSelection();
-                SwingUtilities.invokeLater(() -> tracks.setTracks(List.of()));
+                SwingUtilities.invokeLater(() -> songs.setTracks(null, List.of()));
             }
             // code copy from com.strangeberry.jmdns.tools.Browser
             for (int i = 0, n = lm.getSize(); i < n; i++) {

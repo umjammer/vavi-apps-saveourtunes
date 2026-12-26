@@ -83,7 +83,7 @@ public class ListListener implements ListSelectionListener {
             return;
         // request the service for hosting our service with mDNS.
         Runnable r = () -> {
-            panel.setTracks(item, List.of());
+            panel.setTracks(item, null, List.of());
             panel.setStatus("<code style=\"color:red\"> Loading songs...</code>");
             InetAddress address;
             int port;
@@ -102,8 +102,9 @@ public class ListListener implements ListSelectionListener {
                     port = old.getPort();
                     text = old.getTextString();
                 }
-                List<Track> tracks = new DaapClient(address.getHostAddress(), port).getTracks();
-                panel.setTracks(item, tracks);
+                DaapClient client = new DaapClient(address.getHostAddress(), port);
+                List<Track> tracks = client.getTracks();
+                panel.setTracks(item, client, tracks);
                 songs = tracks.size() + " songs";
             } catch (IOException e) {
                 logger.log(Level.ERROR, e.getMessage(), e);

@@ -6,12 +6,14 @@ package ourtunes.net;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 
 /**
@@ -48,13 +50,9 @@ public class DaapClient {
 
     /** @return all songs in the first database, which is the library itself */
     public List<Track> getTracks() throws IOException {
-        int session = integer(child(get("/login"), "mlog"), "mlid");
-        String query = "session-id=" + Integer.toUnsignedString(session);
+        String query = login();
         try {
-            query += "&revision-number=1";
-            ByteBuffer databases = child(child(get("/databases?" + query), "avdb"), "mlcl");
-            int database = integer(child(databases, "mlit"), "miid");
-
+            int database = database(query);
             ByteBuffer items = child(get("/databases/" + database + "/items?" + query +
                     "&meta=dmap.itemid,dmap.itemname,daap.songartist,daap.songalbum,daap.songformat"), "adbs");
             List<Track> tracks = new ArrayList<>();
@@ -71,29 +69,85 @@ public class DaapClient {
             }
             return tracks;
         } finally {
-            try {
-                get("/logout?session-id=" + Integer.toUnsignedString(session));
-            } catch (IOException ignored) {
-                // the session expires on the server anyway
-            }
+            logout(query);
         }
     }
 
+    /**
+     * Get the audio file of a song.
+     *
+     * @param progress receives percentage, not called when the server doesn't tell the size
+     */
+    public void download(Track track, OutputStream out, IntConsumer progress) throws IOException {
+        String query = login();
+        try {
+            String format = track.format().isEmpty() ? "mp3" : track.format();
+            HttpURLConnection connection = open("/databases/" + database(query) + "/items/" +
+                    Integer.toUnsignedString(track.id()) + "." + format + "?" + query);
+            try (InputStream in = connection.getInputStream()) {
+                long total = connection.getContentLengthLong();
+                long done = 0;
+                int percent = -1;
+                byte[] buffer = new byte[0x10000];
+                int length;
+                while ((length = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, length);
+                    done += length;
+                    if (total > 0 && percent != (int) (done * 100 / total)) {
+                        percent = (int) (done * 100 / total);
+                        progress.accept(percent);
+                    }
+                }
+                if (total >= 0 && done != total)
+                    throw new IOException("connection closed at " + done + " of " + total + " bytes");
+            } finally {
+                connection.disconnect();
+            }
+        } finally {
+            logout(query);
+        }
+    }
+
+    /** @return the query part every request needs */
+    private String login() throws IOException {
+        int session = integer(child(get("/login"), "mlog"), "mlid");
+        return "session-id=" + Integer.toUnsignedString(session) + "&revision-number=1";
+    }
+
+    private void logout(String query) {
+        try {
+            get("/logout?" + query);
+        } catch (IOException ignored) {
+            // the session expires on the server anyway
+        }
+    }
+
+    /** @return id of the first database, which is the library itself */
+    private int database(String query) throws IOException {
+        ByteBuffer databases = child(child(get("/databases?" + query), "avdb"), "mlcl");
+        return integer(child(databases, "mlit"), "miid");
+    }
+
     private ByteBuffer get(String path) throws IOException {
+        HttpURLConnection connection = open(path);
+        try (InputStream in = connection.getInputStream()) {
+            return ByteBuffer.wrap(in.readAllBytes());
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private HttpURLConnection open(String path) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL("http", host, port, path).openConnection();
         connection.setConnectTimeout(CONNECT_TIMEOUT);
         connection.setReadTimeout(READ_TIMEOUT);
         connection.setRequestProperty("Client-DAAP-Version", "3.12");
-        try {
-            int status = connection.getResponseCode();
-            if (status / 100 != 2)
-                throw new IOException("HTTP " + status + " for " + path.replaceFirst("\\?.*", ""));
-            try (InputStream in = connection.getInputStream()) {
-                return ByteBuffer.wrap(in.readAllBytes());
-            }
-        } finally {
+        int status = connection.getResponseCode();
+        if (status / 100 != 2) {
             connection.disconnect();
+            throw new IOException("HTTP " + status + " for " + path.replaceFirst("\\?.*", ""));
         }
+        return connection;
     }
 
     // DMAP: 4 bytes code, 4 bytes length, value. containers have chunks as their value.

@@ -21,6 +21,7 @@ import javax.swing.JOptionPane;
 
 import ourtunes.Shared;
 import ourtunes.net.DaapClient;
+import ourtunes.net.RaopClient;
 import ourtunes.net.Host;
 import ourtunes.net.DaapService;
 import ourtunes.os.OS;
@@ -110,6 +111,7 @@ public class GUI {
         DaapService daap = new DaapService(op);
         o.addPanel(op);
         bonjour.addServiceListener("_daap._tcp.local.", daap);
+        bonjour.addServiceListener(RaopClient.SERVICE_TYPE, op.getSongsPanel());
 
         o.setVisible(true);
         System.out.println(bonjour.getHostName());

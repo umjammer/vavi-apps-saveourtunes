@@ -195,24 +195,15 @@ public class Shared {
             }
             if (name.contains("%R"))
                 name = name.replaceAll("%R", getSequential());
-            name = name.replaceAll("%r", getRandom());
-            name = name.replaceAll("%e", extension);
-            name = name.replaceAll("%a", s.getArtist());
-            name = name.replaceAll("%t", s.getTitle());
+            name = name.replace("%r", getRandom());
+            name = name.replace("%e", extension);
+            name = name.replace("%a", s.getArtist());
+            name = name.replace("%t", s.getTitle());
             if (s instanceof GenericSong)
                 name = name.concat(s.toString());
             System.out.println(name);
             // If the filename contains illegal characters, replace them
-            name = name.replaceAll("\\\\", "_");
-            name = name.replace("/", "_");
-            name = name.replace("<", "_");
-            name = name.replace(">", "_");
-            name = name.replace("\"", "_");
-            name = name.replaceAll("\\?", "_");
-            name = name.replaceAll("\\|", "_");
-            name = name.replaceAll("\\*", "_");
-            name = name.replace(":", "_");
-            name = name.replace("%", "_");
+            name = sanitize(name);
 
             s.close();
         } catch (java.io.IOException e) {
@@ -220,6 +211,23 @@ public class Shared {
         }
 
         f.renameTo(new File(getProperty("home"), name));
+    }
+
+    /** Replace the characters which are illegal in a file name. */
+    private static String sanitize(String name) {
+        return name.replaceAll("[\\\\/<>\"?|*:%\\p{Cntrl}]", "_");
+    }
+
+    /** Make a file name in the user defined format, from the metadata the library has. */
+    public static String formatFileName(String format, String artist, String title, String extension) {
+        String name = format;
+        if (name.contains("%R"))
+            name = name.replace("%R", getSequential());
+        // the values come last, they might contain a "%"
+        name = name.replace("%r", getRandom()).replace("%e", extension);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("%[at]").matcher(name);
+        name = m.replaceAll(r -> java.util.regex.Matcher.quoteReplacement(r.group().equals("%a") ? artist : title));
+        return sanitize(name);
     }
 
     /**
