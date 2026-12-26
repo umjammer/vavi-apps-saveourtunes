@@ -14,6 +14,8 @@ package ourtunes.gui;
 import java.io.IOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.net.InetAddress;
+import java.util.List;
 import javax.jmdns.JmDNS;
 import javax.jmdns.ServiceInfo;
 import javax.swing.JList;
@@ -22,6 +24,8 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
 import ourtunes.Shared;
+import ourtunes.net.DaapClient;
+import ourtunes.net.DaapClient.Track;
 
 
 /**
@@ -79,13 +83,37 @@ public class ListListener implements ListSelectionListener {
             return;
         // request the service for hosting our service with mDNS.
         Runnable r = () -> {
-            panel.setStatus("<code style=\"color:red\"> Creating pass-through thread...</code>");
-            ServiceInfo old = bonjour.getServiceInfo("_daap._tcp.local.", item.toString());
-            Shared.setServer(old.getAddress());
+            panel.setTracks(item, List.of());
+            panel.setStatus("<code style=\"color:red\"> Loading songs...</code>");
+            InetAddress address;
+            int port;
+            String text;
+            String songs;
+            try {
+                if (item.getHost() != null) {
+                    address = InetAddress.getByName(item.getHost());
+                    port = item.getPort();
+                    text = "txtvers=1\nMachine Name=" + item;
+                } else {
+                    ServiceInfo old = bonjour.getServiceInfo("_daap._tcp.local.", item.toString());
+                    if (old == null || old.getInetAddresses().length == 0)
+                        throw new IOException("could not resolve the address of " + item);
+                    address = old.getInetAddresses()[0];
+                    port = old.getPort();
+                    text = old.getTextString();
+                }
+                List<Track> tracks = new DaapClient(address.getHostAddress(), port).getTracks();
+                panel.setTracks(item, tracks);
+                songs = tracks.size() + " songs";
+            } catch (IOException e) {
+                logger.log(Level.ERROR, e.getMessage(), e);
+                panel.setStatus("<p style=\"color:red\">Could not load songs: " + e.getMessage() + "</p>");
+                return;
+            }
+            Shared.setServer(address, port);
             // Because this was called in response to a selection,
             // we should register the service in mDNS and
             // update the status pane.
-            String text = old.getTextString();
             // if (Shared.getOS() instanceof ourtunes.os.Windows) text =
             // text.replaceAll("\n","\r\n");
             text = text.replaceFirst("\\QMachine Name=\\E", "Machine Name=+");
@@ -101,7 +129,7 @@ public class ListListener implements ListSelectionListener {
             }
 
             // ...and update the status
-            String status = "<P STYLE=\"color: red;\">**Note:  Do not select another library<br>" +
+            String status = "<p>" + songs + "</p><P STYLE=\"color: red;\">**Note:  Do not select another library<br>" +
                             "while connected to this one.**</p><p>";
 
             status = status + Shared.getHTMLText(info) + "</P>";

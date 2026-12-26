@@ -85,6 +85,8 @@ public class Shared {
 
     private static InetAddress server;
 
+    private static int serverPort;
+
     private static OS opSys;
 
     protected static Properties config;
@@ -240,9 +242,10 @@ public class Shared {
      * needs to be passed from a GUI thread to a networking thread, and this is
      * the easist way to do that.
      */
-    public static void setServer(InetAddress svr) {
-        System.out.println("setServer:  " + svr);
+    public static void setServer(InetAddress svr, int port) {
+        System.out.println("setServer:  " + svr + ":" + port);
         server = svr;
+        serverPort = port;
     }
 
     /**
@@ -251,6 +254,11 @@ public class Shared {
      */
     public static InetAddress getServer() {
         return server;
+    }
+
+    /** Obtain the port of the server last registered with this class. */
+    public static int getServerPort() {
+        return serverPort;
     }
 
     /**

@@ -25,8 +25,28 @@ package ourtunes.gui;
 public class ListItem {
     private final String instance;
 
+    /** null when the library was discovered by mDNS; it is resolved on demand */
+    private final String host;
+
+    private final int port;
+
     public ListItem(String instance) {
+        this(instance, null, -1);
+    }
+
+    /** a library whose address is already known */
+    public ListItem(String instance, String host, int port) {
         this.instance = instance;
+        this.host = host;
+        this.port = port;
+    }
+
+    public String getHost() {
+        return host;
+    }
+
+    public int getPort() {
+        return port;
     }
 
     public String getInstanceName() {

@@ -103,6 +103,7 @@ class PassThrough extends Thread {
         boolean error = false;
         long oldTime = System.currentTimeMillis();
         server = Shared.getServer();
+        int serverPort = Shared.getServerPort();
         TrafficEvent event;
         try {
             // Check the request to see who originated it. If the request came
@@ -120,14 +121,15 @@ class PassThrough extends Thread {
             // computer,
             // Then use the loopback address (to avoid an infinite loop with the
             // program constantly
-            // sending out data to itself).
-            if (Shared.isHostAddress(server)) {
+            // sending out data to itself). Other daap servers on this computer
+            // use another port.
+            if (Shared.isHostAddress(server) && serverPort == DaapClient.DEFAULT_PORT) {
                 iTunesServer = new Socket("127.0.0.1", 3689);
                 recordData = false;
                 Shared.panel
                         .setStatus("<code style=\"color:green\">You selected your library.  This " + "will not pass.<code>");
             } else
-                iTunesServer = new Socket(server, 3689);
+                iTunesServer = new Socket(server, serverPort);
 
             // Set up all the input/output streams to record the data.
             // log = new File("./log.txt");

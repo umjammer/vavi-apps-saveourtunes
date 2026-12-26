@@ -20,6 +20,7 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 
 import ourtunes.Shared;
+import ourtunes.net.DaapClient;
 import ourtunes.net.Host;
 import ourtunes.net.DaapService;
 import ourtunes.os.OS;
@@ -45,6 +46,51 @@ import ourtunes.os.OS;
 public class GUI {
 
     private static final Logger logger = System.getLogger(GUI.class.getName());
+
+    /** the configuration key and the system property (with prefix "ourtunes.") for {@link #addServer} */
+    private static final String SERVERS = "servers";
+
+    /**
+     * Add a library by its address, for servers mDNS can't find.
+     *
+     * @param server "host" or "host:port"
+     * @throws java.io.IOException the server is not available
+     */
+    static void addServer(OurTunesPanel panel, String server) throws java.io.IOException {
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI("daap://" + server.trim());
+        } catch (java.net.URISyntaxException e) {
+            throw new java.io.IOException("wrong address: " + server, e);
+        }
+        if (uri.getHost() == null)
+            throw new java.io.IOException("wrong address: " + server);
+        int port = uri.getPort() == -1 ? DaapClient.DEFAULT_PORT : uri.getPort();
+        String name = new DaapClient(uri.getHost(), port).getName();
+        panel.addtoList(new ListItem(name + " (" + server.trim() + ")", uri.getHost(), port));
+    }
+
+    /** Remember a server for the next launch. */
+    static void saveServer(String server) {
+        String servers = Shared.getProperty(SERVERS);
+        if (servers == null || servers.isBlank())
+            Shared.setProperty(SERVERS, server.trim());
+        else if (!java.util.Arrays.asList(servers.split(",")).contains(server.trim()))
+            Shared.setProperty(SERVERS, servers + "," + server.trim());
+    }
+
+    private static void addConfiguredServers(OurTunesPanel panel) {
+        String servers = Shared.getProperty(SERVERS) + "," + System.getProperty("ourtunes." + SERVERS);
+        java.util.Arrays.stream(servers.split(",")).map(String::trim)
+                .filter(s -> !s.isEmpty() && !s.equals("null")).distinct()
+                .forEach(server -> new Thread(() -> {
+                    try {
+                        addServer(panel, server);
+                    } catch (java.io.IOException e) {
+                        logger.log(Level.WARNING, "server " + server + " is not available: " + e);
+                    }
+                }, "addServer-" + server).start());
+    }
 
     public static void main(String[] args) {
         System.setProperty("apple.laf.useScreenMenuBar", "true");
@@ -102,6 +148,8 @@ public class GUI {
 
         // Set the ourTunes panel in the Shared class
         Shared.panel = op;
+
+        addConfiguredServers(op);
 
         // At program closing, run a thread to save the configuration settings.
         Runtime.getRuntime().addShutdownHook(new ourtunes.SaveConfig());

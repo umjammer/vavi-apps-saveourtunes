@@ -87,11 +87,13 @@ public class OurTunesFrame extends JFrame {
         JMenu options = new JMenu("Options");
         JMenuItem view = new JMenuItem("View Services");
         JMenuItem interrupt = new JMenuItem("Interrupt Pass-through");
+        JMenuItem server = new JMenuItem("Add Server...");
         JMenuItem folders = new JMenuItem("Set Download Directory");
         JMenuItem about = new JMenuItem("About");
         JMenuItem exit = new JMenuItem("Exit");
         options.add(about);
         options.add(view);
+        options.add(server);
         options.add(folders);
         options.add(interrupt);
         options.add(exit);
@@ -149,6 +151,21 @@ public class OurTunesFrame extends JFrame {
                     t.interrupt();
                 }
             }
+        });
+        server.addActionListener(event -> {
+            String address = JOptionPane.showInputDialog(OurTunesFrame.this, "Address of the daap server (host:port)");
+            if (address == null || address.isBlank())
+                return;
+            new Thread(() -> {
+                try {
+                    GUI.addServer(Shared.panel, address);
+                    GUI.saveServer(address);
+                } catch (java.io.IOException e) {
+                    logger.log(Level.ERROR, e.getMessage(), e);
+                    Shared.panel.setStatus("<p style=\"color:red\">Could not connect to the server: " +
+                                           e.getMessage() + "</p>");
+                }
+            }, "addServer").start();
         });
         folders.addActionListener(event -> {
             FolderChooser fc = new FolderChooser(OurTunesFrame.this);
