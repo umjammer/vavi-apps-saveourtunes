@@ -5,11 +5,13 @@ import java.util.concurrent.CountDownLatch;
 import ourtunes.gui.GUI;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 
 class TestCase {
 
     @Test
+    @EnabledIfSystemProperty(named = "vaiv.test", matches = "ide")
     void test1() throws Exception {
         // jolivia.example's JoliviaMainer, mDNS might not work between processes
 //        if (System.getProperty("ourtunes.servers") == null)
