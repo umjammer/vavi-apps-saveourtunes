@@ -66,15 +66,15 @@
 
     <!-- decoders for airplay, found by javax.sound.sampled -->
     <dependency>
-      <groupId>vavi</groupId> <!-- vavi / com.github.umjammer -->
+      <groupId>com.github.umjammer</groupId> <!-- vavi / com.github.umjammer -->
       <artifactId>vavi-sound-aac</artifactId>
-      <version>0.8.14-SNAPSHOT</version>
+      <version>0.8.14</version>
       <scope>runtime</scope>
     </dependency>
     <dependency>
-      <groupId>com.github.umjammer</groupId>
+      <groupId>com.github.umjammer</groupId> <!-- vavi / com.github.umjammer -->
       <artifactId>vavi-sound-alac</artifactId>
-      <version>0.3.7</version>
+      <version>0.3.8</version>
       <scope>runtime</scope>
     </dependency>
     <dependency>
