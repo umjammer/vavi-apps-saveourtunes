@@ -5,54 +5,63 @@
 package ourtunes.music;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 
 /**
- * Decodes any audio file by a command: afconvert which is a part of macOS, or ffmpeg on others.
+ * Decodes an audio file by java sound. mp4 (aac, alac) and mp3 are done by the service providers
+ * vavi-sound-aac, vavi-sound-alac and mp3spi.
  */
 public final class PcmDecoder {
+
+    private static final AudioFormat TARGET = new AudioFormat(44100, 16, 2, true, false);
 
     private PcmDecoder() {
     }
 
     /** @param pcm to be written, headerless 44100Hz, 16bit, stereo, little endian */
     public static void decode(Path file, Path pcm) throws IOException, InterruptedException {
-        boolean mac = System.getProperty("os.name").toLowerCase().contains("mac");
-        Path output = mac ? Files.createTempFile("ourtunes", ".wav") : pcm;
-        try {
-            run(mac ? List.of("/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16@44100", "-c", "2",
-                              file.toString(), output.toString())
-                    : List.of("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", file.toString(),
-                              "-f", "s16le", "-ar", "44100", "-ac", "2", output.toString()));
-            if (mac)
-                stripWaveHeader(output, pcm);
-        } finally {
-            if (mac)
-                Files.deleteIfExists(output);
+        try (AudioInputStream encoded = AudioSystem.getAudioInputStream(file.toFile());
+             AudioInputStream decoded = toPcm(encoded);
+             AudioInputStream converted = matches(decoded.getFormat()) ? decoded
+                     : AudioSystem.getAudioInputStream(TARGET, decoded);
+             OutputStream out = Files.newOutputStream(pcm)) {
+            byte[] buffer = new byte[0x10000];
+            int length;
+            while ((length = converted.read(buffer)) != -1) {
+                if (Thread.interrupted())
+                    throw new InterruptedException();
+                out.write(buffer, 0, length);
+            }
+        } catch (UnsupportedAudioFileException | IllegalArgumentException e) {
+            throw new IOException("could not decode the song: " + e.getMessage(), e);
         }
     }
 
-    private static void stripWaveHeader(Path wave, Path pcm) throws IOException {
-        try (InputStream in = javax.sound.sampled.AudioSystem.getAudioInputStream(wave.toFile())) {
-            Files.copy(in, pcm, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (javax.sound.sampled.UnsupportedAudioFileException e) {
-            throw new IOException(e);
-        }
+    private static AudioInputStream toPcm(AudioInputStream in) {
+        AudioFormat format = in.getFormat();
+        if (format.getEncoding().equals(AudioFormat.Encoding.PCM_SIGNED))
+            return in;
+        // the actual format is up to the decoder
+        AudioInputStream decoded = AudioSystem.getAudioInputStream(AudioFormat.Encoding.PCM_SIGNED, in);
+        AudioFormat actual = decoded.getFormat();
+        if (format.getEncoding().toString().equals("ALAC") && format.getSampleSizeInBits() != actual.getSampleSizeInBits())
+            // vavi-sound-alac 0.3.7 tells 16bit even if it decodes to 24bit, that would be a loud noise
+            return new AudioInputStream(decoded, new AudioFormat(actual.getSampleRate(), format.getSampleSizeInBits(),
+                                                                 actual.getChannels(), true, actual.isBigEndian()),
+                                        AudioSystem.NOT_SPECIFIED);
+        return decoded;
     }
 
-    private static void run(List<String> command) throws IOException, InterruptedException {
-        Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-        try {
-            process.getOutputStream().close();
-            String message = new String(process.getInputStream().readAllBytes());
-            if (process.waitFor() != 0)
-                throw new IOException("could not decode the song: " + message.trim());
-        } finally {
-            process.destroy();
-        }
+    private static boolean matches(AudioFormat format) {
+        return format.getEncoding().equals(AudioFormat.Encoding.PCM_SIGNED) && format.getSampleRate() == 44100 &&
+                format.getSampleSizeInBits() == 16 && format.getChannels() == 2 && !format.isBigEndian();
     }
 }
