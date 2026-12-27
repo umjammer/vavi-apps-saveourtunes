@@ -64,6 +64,20 @@
       <version>3.0.1</version>
     </dependency>
 
+    <!-- for ourtunes.gui.LineGUI -->
+    <dependency>
+      <groupId>org.dyndns.jkiddo</groupId>
+      <artifactId>jolivia.sound</artifactId>
+      <version>0.0.2-SNAPSHOT</version>
+    </dependency>
+    <!-- has the readers, e.g. YouTubeMusicStoreReader -->
+    <dependency>
+      <groupId>org.dyndns.jkiddo</groupId>
+      <artifactId>jolivia.example</artifactId>
+      <version>0.0.2-SNAPSHOT</version>
+      <scope>runtime</scope>
+    </dependency>
+
     <!-- decoders for airplay, found by javax.sound.sampled -->
     <dependency>
       <groupId>com.github.umjammer</groupId> <!-- vavi / com.github.umjammer -->

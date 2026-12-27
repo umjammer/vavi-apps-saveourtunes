@@ -24,6 +24,39 @@ a daap, raop client and transmitter
    - select dropdown `Send to [Reveiver]`
    - click a song in the right list
 
+### GUI made of `javax.sound.sampled` lines
+
+`ourtunes.gui.LineGUI` is like `GUI`, but made only of a `TargetDataLine` (source) and a `SourceDataLine` (client).
+
+1. run a client, e.g. vavi-sound-airplay `TestCase#test3`
+2. run `ourtunes.gui.LineGUI` w/ `-Djava.net.preferIPv4Stack=true`
+   - select a source in the left list: a DAAP server in the local network, or "Jolivia"
+     - "Jolivia" reads YouTube Music by itself, no server is needed. change it by `-Djolivia.musicStoreReader=...`
+     - `-Dourtunes.servers=host:port,...` adds servers mDNS can't find
+   - select `Send to [Client]`, then click a song
+   - "Download" saves a wav file into `~/Music/ourTunes`
+
+### as `javax.sound.sampled` spi
+
+each AirPlay client (e.g. vavi-sound-airplay) in the local network is a mixer named "AirPlay: " + its name.
+choose a client by choosing a mixer, its `SourceDataLine` sends audio to the client.
+
+```java
+Mixer.Info[] clients = Arrays.stream(AudioSystem.getMixerInfo()).filter(i -> i.getName().startsWith(RaopMixer.PREFIX)).toArray(Mixer.Info[]::new);
+AudioFormat format = new AudioFormat(44100, 16, 2, true, false); // the only one supported
+SourceDataLine line = AudioSystem.getSourceDataLine(format, clients[0]);
+line.open(format); // connects to the client
+line.start();
+line.write(buffer, 0, length);
+line.drain();
+line.close();
+```
+
+- each DAAP server is a mixer named "DAAP: " + its name, its `TargetDataLine` is the one of [Jolivia](https://github.com/umjammer/jolivia)
+- the search starts at the first `getMixerInfo()`, clients and servers appear some seconds later, so call it again
+- a client buffers about 3 seconds, `stop()` and the controls (`MASTER_GAIN`, `MUTE`) are late by that
+- `write` throws `IllegalStateException` when the client has gone
+- for Youtube Music, read from the `TargetDataLine` of [Jolivia](https://github.com/umjammer/jolivia) (`jolivia.sound`)
 
 ## References
 

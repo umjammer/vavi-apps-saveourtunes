@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
-class DaapClientTest {
+public class DaapClientTest {
 
     HttpServer server;
     DaapClient client;
@@ -37,7 +37,20 @@ class DaapClientTest {
         server.stop(0);
     }
 
+    /** a library which has a song */
+    public static void serveLibrary(HttpServer server, byte[] song) throws IOException {
+        serve(server, "/login", chunk("mlog", chunk("mlid", 5)));
+        serve(server, "/databases", chunk("avdb", chunk("mlcl", chunk("mlit", chunk("miid", 7)))));
+        serve(server, "/databases/7/items", chunk("adbs", chunk("mlcl",
+                chunk("mlit", chunk("miid", 3), chunk("minm", "曲"), chunk("asar", "artist"), chunk("asfm", "m4a")))));
+        serve(server, "/databases/7/items/3.m4a", song);
+    }
+
     void serve(String path, byte[] body) {
+        serve(server, path, body);
+    }
+
+    static void serve(HttpServer server, String path, byte[] body) {
         server.createContext(path, exchange -> {
             exchange.sendResponseHeaders(200, body.length);
             exchange.getResponseBody().write(body);
