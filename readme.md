@@ -15,7 +15,7 @@ a daap, raop client and transmitter
 
 ## Usage
 
-### Youtube Music → Jolivia → SaveOurTunes → RAOP client (vavi-net-airplay, Music.app etc.)
+### Youtube Music → Jolivia → SaveOurTunes → RAOP client (vavi-net-airplay etc.)
 
 1. run jolivia `org.dyndns.jkiddo.JoliviaMainer -Djava.net.preferIPv4Stack=true`
 2. run vavi-sound-airplay `TestCase#test3` w/ `-Djava.net.preferIPv4Stack=true`
