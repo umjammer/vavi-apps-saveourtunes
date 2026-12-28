@@ -65,6 +65,9 @@ class SongsPanel extends JPanel implements ServiceListener {
         }
     }
 
+    /** the configuration key for {@link #volume} */
+    private static final String VOLUME = "volume";
+
     static final Target DOWNLOAD = new Target("Download", null, 0);
 
     private final OurTunesPanel panel;
@@ -137,6 +140,19 @@ class SongsPanel extends JPanel implements ServiceListener {
                                                    TitledBorder.LEFT,
                                                    TitledBorder.TOP,
                                                    new Font("Arial", Font.ITALIC | Font.BOLD, 12)));
+    }
+
+    /** Restore the volume of the last launch and remember changes from now on, call after the configuration is set. */
+    void restoreVolume() {
+        String value = Shared.getProperty(VOLUME);
+        if (value != null) {
+            try {
+                volume.setValue(Integer.parseInt(value)); // limited to the range by the slider
+            } catch (NumberFormatException e) {
+                logger.log(Level.WARNING, "wrong volume in the configuration: " + value);
+            }
+        }
+        volume.addChangeListener(event -> Shared.setProperty(VOLUME, String.valueOf(volume.getValue())));
     }
 
     private static ExecutorService executor(String name) {

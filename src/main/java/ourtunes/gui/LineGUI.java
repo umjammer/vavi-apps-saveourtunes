@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
+import java.util.prefs.Preferences;
 import java.util.stream.Stream;
 
 import javax.sound.sampled.AudioFileFormat;
@@ -72,6 +73,12 @@ public class LineGUI extends JPanel {
 
     private static final AudioFormat FORMAT = new AudioFormat(44100, 16, 2, true, false);
 
+    /** settings remembered for the next launch */
+    private static final Preferences prefs = Preferences.userNodeForPackage(LineGUI.class);
+
+    /** the preference key for {@link #volume} */
+    private static final String VOLUME = "volume";
+
     /** where songs come from */
     record Source(Mixer.Info mixer) {
         @Override
@@ -103,7 +110,7 @@ public class LineGUI extends JPanel {
     private final SongTableModel songs = new SongTableModel();
     final JTable table = new JTable(songs);
     final JComboBox<Target> targets = new JComboBox<>(new Target[] {DOWNLOAD, PLAY});
-    final JSlider volume = new JSlider(0, 100, 60);
+    final JSlider volume = new JSlider(0, 100, Math.clamp(prefs.getInt(VOLUME, 60), 0, 100));
     final JButton stop = new JButton("Stop");
     final JLabel status = new JLabel(" ");
 
@@ -145,8 +152,11 @@ public class LineGUI extends JPanel {
         });
         stop.addActionListener(event -> stop());
         volume.addChangeListener(event -> {
+            if (volume.getValueIsAdjusting())
+                return;
+            prefs.putInt(VOLUME, volume.getValue());
             SourceDataLine output = this.output;
-            if (output != null && !volume.getValueIsAdjusting())
+            if (output != null)
                 setVolume(output, volume.getValue());
         });
 
