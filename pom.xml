@@ -68,13 +68,13 @@
     <dependency>
       <groupId>com.github.umjammer.jolivia</groupId> <!-- org.dyndns.jkiddo / com.github.umjammer.jolivia -->
       <artifactId>jolivia.sound</artifactId>
-      <version>0.0.2</version>
+      <version>0.0.3</version>
     </dependency>
     <!-- has the readers, e.g. YouTubeMusicStoreReader -->
     <dependency>
       <groupId>com.github.umjammer.jolivia</groupId> <!-- org.dyndns.jkiddo / com.github.umjammer.jolivia -->
       <artifactId>jolivia.example</artifactId>
-      <version>0.0.2</version>
+      <version>0.0.3</version>
       <scope>runtime</scope>
     </dependency>
 
