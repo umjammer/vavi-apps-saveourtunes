@@ -38,6 +38,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.AbstractTableModel;
@@ -65,6 +66,9 @@ class SongsPanel extends JPanel implements ServiceListener {
         }
     }
 
+    /** the configuration key for {@link #volume} */
+    private static final String VOLUME = "volume";
+
     static final Target DOWNLOAD = new Target("Download", null, 0);
 
     private final OurTunesPanel panel;
@@ -84,6 +88,9 @@ class SongsPanel extends JPanel implements ServiceListener {
     private final ExecutorService downloader = executor("download");
 
     private final ExecutorService player = executor("airplay");
+
+    /** one thread, for keeping the order */
+    private final ExecutorService volumeSender = executor("airplay-volume");
 
     /** the song being sent */
     private Future<?> playing;
@@ -107,18 +114,24 @@ class SongsPanel extends JPanel implements ServiceListener {
 
         JButton stop = new JButton("Stop");
         stop.addActionListener(event -> stop());
-        volume.addChangeListener(event -> {
+        // follows the knob while it's moving, but doesn't flood the receiver
+        Timer volumeTimer = new Timer(50, event -> {
             RaopClient receiver = this.receiver;
-            if (receiver != null && !volume.getValueIsAdjusting()) {
+            if (receiver != null) {
                 double db = decibel();
-                new Thread(() -> {
+                volumeSender.submit(() -> {
                     try {
                         receiver.setVolume(db);
                     } catch (IOException e) {
                         logger.log(Level.DEBUG, e.getMessage(), e);
                     }
-                }, "airplay-volume").start();
+                });
             }
+        });
+        volumeTimer.setRepeats(false);
+        volume.addChangeListener(event -> {
+            if (!volumeTimer.isRunning())
+                volumeTimer.start();
         });
 
         JPanel controls = new JPanel();
@@ -137,6 +150,19 @@ class SongsPanel extends JPanel implements ServiceListener {
                                                    TitledBorder.LEFT,
                                                    TitledBorder.TOP,
                                                    new Font("Arial", Font.ITALIC | Font.BOLD, 12)));
+    }
+
+    /** Restore the volume of the last launch and remember changes from now on, call after the configuration is set. */
+    void restoreVolume() {
+        String value = Shared.getProperty(VOLUME);
+        if (value != null) {
+            try {
+                volume.setValue(Integer.parseInt(value)); // limited to the range by the slider
+            } catch (NumberFormatException e) {
+                logger.log(Level.WARNING, "wrong volume in the configuration: " + value);
+            }
+        }
+        volume.addChangeListener(event -> Shared.setProperty(VOLUME, String.valueOf(volume.getValue())));
     }
 
     private static ExecutorService executor(String name) {

@@ -18,6 +18,7 @@ import java.util.Properties;
 import javax.jmdns.JmDNS;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 import ourtunes.Shared;
 import ourtunes.net.DaapClient;
@@ -147,6 +148,7 @@ public class GUI {
         }
         // set the properties object in the Shared class
         Shared.setConfiguration(p);
+        SwingUtilities.invokeLater(op.getSongsPanel()::restoreVolume);
 
         // Set the ourTunes panel in the Shared class
         Shared.panel = op;

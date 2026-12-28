@@ -34,6 +34,7 @@ a daap, raop client and transmitter
      - "Jolivia" reads YouTube Music by itself, no server is needed. change it by `-Djolivia.musicStoreReader=...`
      - `-Dourtunes.servers=host:port,...` adds servers mDNS can't find
    - select `Send to [Client]`, then click a song
+   - "Play" (default) plays a song on this computer, by the default audio output
    - "Download" saves a wav file into `~/Music/ourTunes`
 
 ### as `javax.sound.sampled` spi

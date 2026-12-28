@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
+import java.util.prefs.Preferences;
 import java.util.stream.Stream;
 
 import javax.sound.sampled.AudioFileFormat;
@@ -55,11 +57,13 @@ import org.dyndns.jkiddo.sound.SongListControl;
 import org.dyndns.jkiddo.sound.SongListControlType;
 import ourtunes.sound.DaapMixerProvider;
 import ourtunes.sound.RaopMixer;
+import ourtunes.sound.RaopSourceDataLine;
 
 
 /**
  * Same as {@link GUI} but consists of java sound lines: songs are read from the {@link TargetDataLine} of
- * a source and written to the {@link SourceDataLine} of an AirPlay client. Both are chosen as mixers.
+ * a source and written to the {@link SourceDataLine} of an AirPlay client or of this computer.
+ * Sources and clients are chosen as mixers.
  * <p>
  * Sources are the DAAP servers in the local network, and "Jolivia", which reads YouTube Music etc. by itself.
  */
@@ -68,6 +72,12 @@ public class LineGUI extends JPanel {
     private static final Logger logger = System.getLogger(LineGUI.class.getName());
 
     private static final AudioFormat FORMAT = new AudioFormat(44100, 16, 2, true, false);
+
+    /** settings remembered for the next launch */
+    private static final Preferences prefs = Preferences.userNodeForPackage(LineGUI.class);
+
+    /** the preference key for {@link #volume} */
+    private static final String VOLUME = "volume";
 
     /** where songs come from */
     record Source(Mixer.Info mixer) {
@@ -78,35 +88,44 @@ public class LineGUI extends JPanel {
         }
     }
 
-    /** what a click does, null client is download */
-    record Target(Mixer.Info client) {
+    /** what a click does, client is null unless it is sending */
+    record Target(String name, Mixer.Info client) {
+
+        Target(Mixer.Info client) {
+            this(client.getName().substring(RaopMixer.PREFIX.length()), client);
+        }
+
         @Override
         public String toString() {
-            return client == null ? "Download" : "Send to " + client.getName().substring(RaopMixer.PREFIX.length());
+            return client == null ? name : "Send to " + name;
         }
     }
 
-    static final Target DOWNLOAD = new Target(null);
+    static final Target DOWNLOAD = new Target("Download", null);
+    /** by the default output of this computer */
+    static final Target PLAY = new Target("Play", null);
 
     private final DefaultListModel<Source> sourceModel = new DefaultListModel<>();
     final JList<Source> sources = new JList<>(sourceModel);
     private final SongTableModel songs = new SongTableModel();
     final JTable table = new JTable(songs);
-    final JComboBox<Target> targets = new JComboBox<>(new Target[] {DOWNLOAD});
-    final JSlider volume = new JSlider(0, 100, 60);
+    final JComboBox<Target> targets = new JComboBox<>(new Target[] {DOWNLOAD, PLAY});
+    final JSlider volume = new JSlider(0, 100, Math.clamp(prefs.getInt(VOLUME, 60), 0, 100));
     final JButton stop = new JButton("Stop");
     final JLabel status = new JLabel(" ");
 
     /** downloads are done one by one */
     private final ExecutorService downloader = executor("download");
-    private final ExecutorService player = executor("airplay");
+    private final ExecutorService player = executor("player");
 
     /** where downloaded files go */
     private final Path directory;
 
-    /** the song being sent */
+    /** the song being played or sent */
     private Future<?> playing;
-    /** the line of the song being sent */
+    /** tells {@link #playing} to stop, an interrupt is not enough because the lines of the jdk swallow it */
+    private AtomicBoolean stopped;
+    /** the line of the song being played or sent */
     private volatile SourceDataLine output;
 
     LineGUI(Path directory) {
@@ -119,6 +138,8 @@ public class LineGUI extends JPanel {
                 selected(sources.getSelectedValue());
         });
 
+        targets.setSelectedItem(PLAY);
+
         table.setAutoCreateRowSorter(true);
         table.addMouseListener(new MouseAdapter() {
             @Override
@@ -130,10 +151,18 @@ public class LineGUI extends JPanel {
             }
         });
         stop.addActionListener(event -> stop());
-        volume.addChangeListener(event -> {
+        // follows the knob while it's moving, but doesn't flood an AirPlay client
+        Timer volumeTimer = new Timer(50, event -> {
             SourceDataLine output = this.output;
-            if (output != null && !volume.getValueIsAdjusting())
+            if (output != null)
                 setVolume(output, volume.getValue());
+        });
+        volumeTimer.setRepeats(false);
+        volume.addChangeListener(event -> {
+            if (!volumeTimer.isRunning())
+                volumeTimer.start();
+            if (!volume.getValueIsAdjusting())
+                prefs.putInt(VOLUME, volume.getValue());
         });
 
         JPanel controls = new JPanel();
@@ -141,7 +170,7 @@ public class LineGUI extends JPanel {
         controls.add(new JLabel("Click a song to: "));
         controls.add(targets);
         controls.add(Box.createHorizontalStrut(10));
-        controls.add(new JLabel("AirPlay volume"));
+        controls.add(new JLabel("Volume"));
         controls.add(volume);
         controls.add(stop);
 
@@ -226,7 +255,7 @@ public class LineGUI extends JPanel {
     // clients
 
     private void updateClients() {
-        List<Target> found = Stream.concat(Stream.of(DOWNLOAD), mixers(n -> n.startsWith(RaopMixer.PREFIX)).map(Target::new)).toList();
+        List<Target> found = Stream.concat(Stream.of(DOWNLOAD, PLAY), mixers(n -> n.startsWith(RaopMixer.PREFIX)).map(Target::new)).toList();
         for (int i = targets.getItemCount() - 1; i >= 0; i--)
             if (!found.contains(targets.getItemAt(i)))
                 targets.removeItemAt(i);
@@ -242,24 +271,33 @@ public class LineGUI extends JPanel {
         Target target = (Target) targets.getSelectedItem();
         if (target == null)
             return;
-        if (target.client() == null) {
+        if (target.equals(DOWNLOAD)) {
             downloader.submit(() -> download(source, song));
         } else {
             stop();
-            playing = player.submit(() -> play(source, song, target));
+            AtomicBoolean stopped = new AtomicBoolean();
+            this.stopped = stopped;
+            playing = player.submit(() -> play(source, song, target, stopped));
         }
     }
 
     private void stop() {
-        if (playing != null)
-            playing.cancel(true);
+        if (playing == null)
+            return;
+        stopped.set(true);
+        playing.cancel(true);
+        // releases write and drain
+        SourceDataLine output = this.output;
+        if (output != null)
+            output.stop();
     }
 
     /** TargetDataLine -> SourceDataLine */
-    private void play(Source source, MediaItem song, Target target) {
+    private void play(Source source, MediaItem song, Target target, AtomicBoolean stopped) {
         status("Loading " + song + "...");
         try (TargetDataLine in = open(source);
-             SourceDataLine out = AudioSystem.getSourceDataLine(FORMAT, target.client())) {
+             SourceDataLine out = target.client() == null ? AudioSystem.getSourceDataLine(FORMAT)
+                     : AudioSystem.getSourceDataLine(FORMAT, target.client())) {
             songList(in).setSelectedItems(List.of(song));
             in.start();
             byte[] buffer = new byte[8192];
@@ -267,20 +305,21 @@ public class LineGUI extends JPanel {
             int length = in.read(buffer, 0, buffer.length);
             if (length == -1)
                 throw new IOException("no audio, see the log");
-            if (!Thread.currentThread().isInterrupted()) {
+            if (!stopped.get()) {
                 out.open(FORMAT);
                 setVolume(out, volume.getValue());
                 output = out;
                 out.start();
-                status("Playing " + song + " on " + target.toString().substring("Send to ".length()));
-                while (length != -1 && !Thread.currentThread().isInterrupted()) {
+                status("Playing " + song + (target.client() == null ? "" : " on " + target.name()));
+                while (length != -1 && !stopped.get()) {
                     out.write(buffer, 0, length);
                     length = in.read(buffer, 0, buffer.length);
                 }
-                out.drain();
+                if (!stopped.get())
+                    out.drain();
             }
-            // cleared, for closing the lines properly
-            status((Thread.interrupted() ? "Stopped " : "Finished ") + song);
+            Thread.interrupted(); // cleared, for closing the lines properly
+            status((stopped.get() ? "Stopped " : "Finished ") + song);
         } catch (Exception e) {
             failed("Could not play " + song, e);
         } finally {
@@ -290,9 +329,19 @@ public class LineGUI extends JPanel {
 
     /** @param value 0 ~ 100, 0 is mute */
     private static void setVolume(SourceDataLine line, int value) {
-        FloatControl gain = (FloatControl) line.getControl(FloatControl.Type.MASTER_GAIN);
-        gain.setValue(gain.getMinimum() + (gain.getMaximum() - gain.getMinimum()) * value / 100);
-        ((BooleanControl) line.getControl(BooleanControl.Type.MUTE)).setValue(value == 0);
+        if (line.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            FloatControl gain = (FloatControl) line.getControl(FloatControl.Type.MASTER_GAIN);
+            // the range of a client is its volume, the one of a local line is -80 ~ +6 dB, so 100 is 0 dB there
+            float db = line instanceof RaopSourceDataLine ?
+                    gain.getMinimum() + (gain.getMaximum() - gain.getMinimum()) * value / 100 :
+                    (float) (20 * Math.log10(Math.max(value, 1) / 100.0));
+            gain.setValue(Math.clamp(db, gain.getMinimum(), gain.getMaximum()));
+        }
+        if (line.isControlSupported(BooleanControl.Type.MUTE)) {
+            BooleanControl mute = (BooleanControl) line.getControl(BooleanControl.Type.MUTE);
+            if (mute.getValue() != (value == 0)) // every set is a request to a client
+                mute.setValue(value == 0);
+        }
     }
 
     /** TargetDataLine -> wav file */
