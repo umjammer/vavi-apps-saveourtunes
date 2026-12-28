@@ -66,15 +66,15 @@
 
     <!-- for ourtunes.gui.LineGUI -->
     <dependency>
-      <groupId>org.dyndns.jkiddo</groupId>
+      <groupId>com.github.umjammer.jolivia</groupId> <!-- org.dyndns.jkiddo / com.github.umjammer.jolivia -->
       <artifactId>jolivia.sound</artifactId>
-      <version>0.0.2-SNAPSHOT</version>
+      <version>0.0.2</version>
     </dependency>
     <!-- has the readers, e.g. YouTubeMusicStoreReader -->
     <dependency>
-      <groupId>org.dyndns.jkiddo</groupId>
+      <groupId>com.github.umjammer.jolivia</groupId> <!-- org.dyndns.jkiddo / com.github.umjammer.jolivia -->
       <artifactId>jolivia.example</artifactId>
-      <version>0.0.2-SNAPSHOT</version>
+      <version>0.0.2</version>
       <scope>runtime</scope>
     </dependency>
 
