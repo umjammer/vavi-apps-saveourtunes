@@ -151,13 +151,18 @@ public class LineGUI extends JPanel {
             }
         });
         stop.addActionListener(event -> stop());
-        volume.addChangeListener(event -> {
-            if (volume.getValueIsAdjusting())
-                return;
-            prefs.putInt(VOLUME, volume.getValue());
+        // follows the knob while it's moving, but doesn't flood an AirPlay client
+        Timer volumeTimer = new Timer(50, event -> {
             SourceDataLine output = this.output;
             if (output != null)
                 setVolume(output, volume.getValue());
+        });
+        volumeTimer.setRepeats(false);
+        volume.addChangeListener(event -> {
+            if (!volumeTimer.isRunning())
+                volumeTimer.start();
+            if (!volume.getValueIsAdjusting())
+                prefs.putInt(VOLUME, volume.getValue());
         });
 
         JPanel controls = new JPanel();
@@ -332,8 +337,11 @@ public class LineGUI extends JPanel {
                     (float) (20 * Math.log10(Math.max(value, 1) / 100.0));
             gain.setValue(Math.clamp(db, gain.getMinimum(), gain.getMaximum()));
         }
-        if (line.isControlSupported(BooleanControl.Type.MUTE))
-            ((BooleanControl) line.getControl(BooleanControl.Type.MUTE)).setValue(value == 0);
+        if (line.isControlSupported(BooleanControl.Type.MUTE)) {
+            BooleanControl mute = (BooleanControl) line.getControl(BooleanControl.Type.MUTE);
+            if (mute.getValue() != (value == 0)) // every set is a request to a client
+                mute.setValue(value == 0);
+        }
     }
 
     /** TargetDataLine -> wav file */

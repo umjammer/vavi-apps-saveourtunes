@@ -38,6 +38,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.AbstractTableModel;
@@ -88,6 +89,9 @@ class SongsPanel extends JPanel implements ServiceListener {
 
     private final ExecutorService player = executor("airplay");
 
+    /** one thread, for keeping the order */
+    private final ExecutorService volumeSender = executor("airplay-volume");
+
     /** the song being sent */
     private Future<?> playing;
 
@@ -110,18 +114,24 @@ class SongsPanel extends JPanel implements ServiceListener {
 
         JButton stop = new JButton("Stop");
         stop.addActionListener(event -> stop());
-        volume.addChangeListener(event -> {
+        // follows the knob while it's moving, but doesn't flood the receiver
+        Timer volumeTimer = new Timer(50, event -> {
             RaopClient receiver = this.receiver;
-            if (receiver != null && !volume.getValueIsAdjusting()) {
+            if (receiver != null) {
                 double db = decibel();
-                new Thread(() -> {
+                volumeSender.submit(() -> {
                     try {
                         receiver.setVolume(db);
                     } catch (IOException e) {
                         logger.log(Level.DEBUG, e.getMessage(), e);
                     }
-                }, "airplay-volume").start();
+                });
             }
+        });
+        volumeTimer.setRepeats(false);
+        volume.addChangeListener(event -> {
+            if (!volumeTimer.isRunning())
+                volumeTimer.start();
         });
 
         JPanel controls = new JPanel();
