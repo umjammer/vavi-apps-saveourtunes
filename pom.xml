@@ -3,7 +3,7 @@
 
   <groupId>vavi</groupId>
   <artifactId>vavi-apps-saveourtunes</artifactId>
-  <version>0.0.1</version>
+  <version>0.0.2</version>
 
   <build>
     <plugins>
@@ -62,6 +62,20 @@
       <groupId>net.jthink</groupId>
       <artifactId>jaudiotagger</artifactId>
       <version>3.0.1</version>
+    </dependency>
+
+    <!-- for ourtunes.gui.LineGUI -->
+    <dependency>
+      <groupId>com.github.umjammer.jolivia</groupId> <!-- org.dyndns.jkiddo / com.github.umjammer.jolivia -->
+      <artifactId>jolivia.sound</artifactId>
+      <version>0.0.2</version>
+    </dependency>
+    <!-- has the readers, e.g. YouTubeMusicStoreReader -->
+    <dependency>
+      <groupId>com.github.umjammer.jolivia</groupId> <!-- org.dyndns.jkiddo / com.github.umjammer.jolivia -->
+      <artifactId>jolivia.example</artifactId>
+      <version>0.0.2</version>
+      <scope>runtime</scope>
     </dependency>
 
     <!-- decoders for airplay, found by javax.sound.sampled -->

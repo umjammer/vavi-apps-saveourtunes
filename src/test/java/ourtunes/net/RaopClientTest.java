@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
-class RaopClientTest {
+public class RaopClientTest {
 
     /** reads bits of a big endian bit stream */
     static int bits(byte[] data, int position, int count) {
@@ -47,14 +47,14 @@ class RaopClientTest {
     }
 
     /** a receiver which answers every request */
-    static class Receiver implements AutoCloseable {
-        final ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
-        final DatagramSocket audio = new DatagramSocket(0, InetAddress.getLoopbackAddress());
+    public static class Receiver implements AutoCloseable {
+        public final ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+        public final DatagramSocket audio = new DatagramSocket(0, InetAddress.getLoopbackAddress());
         final DatagramSocket control = new DatagramSocket(0, InetAddress.getLoopbackAddress());
-        final List<String> methods = new CopyOnWriteArrayList<>();
+        public final List<String> methods = new CopyOnWriteArrayList<>();
         final CompletableFuture<Integer> senderControlPort = new CompletableFuture<>();
 
-        Receiver(String status) throws IOException {
+        public Receiver(String status) throws IOException {
             audio.setSoTimeout(5000);
             control.setSoTimeout(5000);
             Thread thread = new Thread(() -> {
